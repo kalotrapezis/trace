@@ -208,17 +208,18 @@ const BOT_IMG = mk(BOT_ROWS, BOT_PAL), BOT_IMG_OFF = mk(BOT_ROWS, BOT_OFF), BIT_
 
 // ---------------- δωμάτια
 // # τοίχος  . πάτωμα  , καμένο  r μπάζα  B κιβώτιο  o πλάκα  S ρολό  D γραφείο  d πόρτα  < έξοδος
+// J πόρτα φρακαρισμένη από μπετά  V αεραγωγός ψηλά στον τοίχο (κιβώτιο από κάτω → σκαρφαλώνεις)
 // k κάρτα  T server  t τερματικό  w φυτό  g γυαλιά-σπασμένα  x ρομπότ  P αρχή
 const ROOMS = {
-  A: { name: 'Το καμένο εργαστήριο', plate: 'shutterA', floor: ['#c9d1db', '#c1c9d4', '#aab4c1'], wall: ['#2b313c', '#5a6577', '#454f5f'], map: [
+  A: { name: 'Το καμένο εργαστήριο', solved: 'ventA', floor: ['#c9d1db', '#c1c9d4', '#aab4c1'], wall: ['#2b313c', '#5a6577', '#454f5f'], map: [
     '####################',
     '#r,.......#........#',
     '#,....r...#..DDD...#',
     '#.........#........#',
-    '#...B.....S........#',
+    '#...B.....J........#',
     '#.........#....g...#',
-    '#..r....o.#........#',
-    '#.,.......#..w.....#',
+    '#..r......#........#',
+    '#.,.......V..w.....#',
     '#....,....#........#',
     '#.r.......#........#',
     '#P....,..r#........#',
@@ -928,10 +929,12 @@ function hint() {
 
 // ---------------- η ιστορία, βήμα-βήμα
 const STEPS = [
-  { goal: 'Μπες στο γραφείο της θείας Δανάης.', start() { say('hero', 'Το γραφείο της θείας είναι πίσω από εκείνο το μεταλλικό ρολό… Πώς ανοίγει;'); },
-    hints: () => ['Το γραφείο είναι πίσω από το μεταλλικό ρολό στη μέση του τοίχου.', 'Η κίτρινη πλάκα στο πάτωμα μάλλον ανοίγει κάτι όταν έχει βάρος πάνω της…', 'Σπρώξε το κιβώτιο (περπάτα πάνω του) μέχρι να σταθεί στην κίτρινη πλάκα. Αν κολλήσει, πάτα R.'],
-    done: () => F.shutterA },
-  { goal: 'Ψάξε το γραφείο της θείας.', start() { say('hero', 'Το ρολό άνοιξε! Ας ψάξω το γραφείο της.'); },
+  { goal: 'Βρες τρόπο να μπεις στο γραφείο της θείας Δανάης.', start() {
+      say('hero', 'Η πόρτα του γραφείου είναι φρακαρισμένη από μπετά και σίδερα. Από εκεί δεν περνάω…');
+      say('hero', 'Πρέπει να βρω άλλο τρόπο να μπω.'); },
+    hints: () => ['Η πόρτα δεν ανοίγει. Ψάξε στον ίδιο τοίχο για άλλο πέρασμα.', 'Στον τοίχο, πιο κάτω, υπάρχει ένας αεραγωγός. Είναι ψηλά: χρειάζεσαι κάτι για να πατήσεις…', 'Σπρώξε το κιβώτιο ακριβώς κάτω από τον αεραγωγό (δίπλα στον τοίχο) και μετά περπάτα πάνω του, προς τον τοίχο. Αν κολλήσει: R.'],
+    done: () => F.ventA },
+  { goal: 'Ψάξε το γραφείο της θείας.', start() { say('hero', 'Μπήκα! Ας ψάξω το γραφείο της.'); },
     hints: () => ['Κάτι γυαλίζει πάνω στο γραφείο.', 'Στάσου ακριβώς κάτω από το γραφείο και κοίτα προς τα πάνω.', 'Πήγαινε κάτω από τη μέση του γραφείου, πάτα ↑ και μετά Enter.'],
     done: () => F.glasses },
   { goal: 'Δες τι αρχεία έχουν τα γυαλιά.', start() {
@@ -1033,13 +1036,24 @@ function tryMove(dir) {
   const [dx, dy] = DIRS[dir], nx = S.px + dx, ny = S.py + dy;
   const ci = crateAt(nx, ny);
   if (ci >= 0) {
-    if (!crateFree(nx + dx, ny + dy)) return;
+    if (!crateFree(nx + dx, ny + dy)) { if (tile(nx + dx, ny + dy) === 'V') climbVent(); return; }
     const c = roomState(S.room).crates[ci];
     crateMv = { i: ci, fx: c[0], fy: c[1], t: 0 };
     c[0] += dx; c[1] += dy; SFX.push();
   } else if (!passable(nx, ny)) return;
   mv = { fx: S.px, fy: S.py, t: 0 };
   S.px = nx; S.py = ny;
+}
+const VENT_IN = { A: [11, 7] };  // πού βγαίνεις από τον αεραγωγό
+function climbVent() {
+  if (busy() || F.ventA) return;
+  say('hero', 'Ανεβαίνω στο κιβώτιο… Φτάνω τον αεραγωγό! Χωράω ίσα-ίσα.', () => {
+    fadeBusy = true; $('fade').style.opacity = 1; beep(180, .5, 'triangle', .06, -80);
+    later(350, () => {
+      [S.px, S.py] = VENT_IN[S.room]; S.dir = 'right'; F.ventA = 1;
+      $('fade').style.opacity = 0; later(200, () => { fadeBusy = false; progress(); save(); });
+    });
+  });
 }
 function arrived() {
   const c = tile(S.px, S.py);
@@ -1090,17 +1104,20 @@ function interact() {
     return;
   }
   if (botAt(x, y)) return say('hero', F.duel1 ? 'Ο ΦΥΛΑΚΑΣ-01 κοιμάται. Ζζζ…' : '…');
+  if (crateAt(x, y) >= 0 && tile(x + x - S.px, y + y - S.py) === 'V') return climbVent();
   const L = c === 'd' && LINKS[S.room][x + ',' + y];
   if (L && L.flag && !F[L.flag]) return bitSay({ bit: 'Ηλεκτρονική κλειδαριά. Χωρίς ρεύμα, δεν ανοίγει…', doorB: 'Κλειδωμένη. Άνοιξε τα γυαλιά (G) και ψάξε στον φάκελο net.', fake: 'Η έξοδος κλειδώνει από τον server.' }[L.flag]);
   const msg = { r: 'Μπάζα από τη φωτιά.', w: 'Ένα φυτό. Μισοκαμένο, το καημένο.', D: 'Χαρτιά, μισοκαμένα. Τίποτα χρήσιμο.', T: 'Ένας server. Ζεστός ακόμα: δουλεύει!', g: 'Σπασμένα τζάμια. Προσοχή!',
-    t: F.bit ? 'Το τερματικό του server. Με τα γυαλιά τον βρίσκεις στον φάκελο net/server.' : 'Μια οθόνη.', S: 'Ένα μεταλλικό ρολό. Κλειστό.' }[c];
+    t: F.bit ? 'Το τερματικό του server. Με τα γυαλιά τον βρίσκεις στον φάκελο net/server.' : 'Μια οθόνη.', S: 'Ένα μεταλλικό ρολό. Κλειστό.',
+    J: 'Φρακαρισμένη από μπετά και σίδερα. Ούτε να τη σπρώξω δεν μπορώ.', V: 'Ένας αεραγωγός! Χωράω να περάσω… αλλά είναι πολύ ψηλά, δεν τον φτάνω.' }[c];
   if (msg) (F.bit ? bitSay : t => say('hero', t))(msg);
 }
 function resetRoom() {
   if (busy()) return;
   const R = ROOMS[S.room];
-  if (!R.plate) return say(F.bit ? 'bit' : 'hero', 'Εδώ δεν υπάρχει κάτι να ξαναστήσω.');
-  if (F[R.plate]) return say(F.bit ? 'bit' : 'hero', 'Το ρολό είναι ήδη ανοιχτό.');
+  const flag = R.plate || R.solved;
+  if (!flag) return say(F.bit ? 'bit' : 'hero', 'Εδώ δεν υπάρχει κάτι να ξαναστήσω.');
+  if (F[flag]) return say(F.bit ? 'bit' : 'hero', 'Δεν χρειάζεται πια.');
   delete S.rooms[S.room]; roomState(S.room);
   const st = { A: [1, 10], B: [1, 10] }[S.room]; S.px = st[0]; S.py = st[1];
   beep(500, .1, 'triangle', .05, -200);
@@ -1115,10 +1132,11 @@ function floor(x, y) {
 }
 function drawTile(c, x, y, now) {
   const X = x * TS, Y = y * TS, h = hash(x, y);
-  if (c === '#') {
+  if (c === '#' || c === 'V') {
     const w = ROOMS[S.room].wall, b = tile(x, y + 1);
     R(w[0], X, Y, 16, 16);
-    if (y < MH - 1 && b !== '#' && b !== 'd') { R(w[1], X, Y + 5, 16, 11); R(w[2], X, Y + 5, 16, 1); R(w[2], X + (h % 2 ? 4 : 11), Y + 8, 1, 6); }
+    if (c === 'V') { R('#8a94a3', X + 2, Y + 2, 12, 12); R('#1a1e26', X + 3, Y + 3, 10, 10); for (let i = 0; i < 4; i++) R('#a7b0bd', X + 3, Y + 4 + i * 2.5, 10, 1); R('#cfd6df', X + 2, Y + 2, 12, 1); return; }
+    if (y < MH - 1 && !'#dV'.includes(b)) { R(w[1], X, Y + 5, 16, 11); R(w[2], X, Y + 5, 16, 1); R(w[2], X + (h % 2 ? 4 : 11), Y + 8, 1, 6); }
     else { R(w[2], X + (h % 7), Y + (h % 11), 2, 1); }
     return;
   }
@@ -1128,6 +1146,8 @@ function drawTile(c, x, y, now) {
     case 'r': R('#7a5230', X + 1, Y + 3, 10, 2); R('#6e6a66', X + 2, Y + 7, 6, 6); R('#8a847d', X + 7, Y + 4, 7, 7); R('#5a5652', X + 5, Y + 10, 9, 5); R('#a59e96', X + 8, Y + 5, 3, 2); break;
     case 'g': R('#e8f4ff', X + 3, Y + 4, 2, 1); R('#bfe3ff', X + 9, Y + 6, 3, 1); R('#e8f4ff', X + 6, Y + 11, 1, 2); R('#bfe3ff', X + 11, Y + 10, 2, 1); break;
     case 'o': { const on = crateAt(x, y) >= 0; R('#d4a017', X + 1, Y + 1, 14, 14); R(on ? '#3ccf6e' : '#8d98a6', X + 3, Y + 3, 10, 10); break; }
+    case 'J': R('#3a3f48', X, Y, 16, 16); R('#7d7a75', X, Y + 2, 9, 7); R('#9a958e', X + 6, Y + 7, 10, 8); R('#6a665f', X + 1, Y + 10, 7, 6);
+      R('#b5602f', X + 2, Y + 1, 1, 14); R('#b5602f', X + 12, Y, 1, 12); R('#9c4f24', X, Y + 5, 16, 1); R('#9c4f24', X + 4, Y + 12, 11, 1); R('#c9c3ba', X + 8, Y + 8, 3, 2); break;
     case 'S': if (F[ROOMS[S.room].plate]) { R('#8a94a3', X, Y + 1, 16, 1); R('#8a94a3', X, Y + 14, 16, 1); }
       else { R('#7d8796', X, Y, 16, 16); for (let i = 1; i < 16; i += 3) R('#5f6978', X, Y + i, 16, 1); R('#ff4d4d', X + 7, Y + 7, 2, 2); } break;
     case 'D': R('#5c3a1a', X + 1, Y + 12, 2, 4); R('#5c3a1a', X + 13, Y + 12, 2, 4); R('#8b5a2b', X, Y + 3, 16, 10); R('#a8743f', X, Y + 3, 16, 3);
@@ -1436,7 +1456,8 @@ const game = window.game = (function () {
   }
   const T = (n, w) => C(n, w);
   const WALK = [
-    ['κιβώτιο στην πλάκα', async () => { await goto(3, 4); await walk('RRRR'); await goto(8, 3); await walk('DD'); }, () => F.shutterA],
+    ['κιβώτιο κάτω από τον αεραγωγό', async () => { await goto(3, 4); await walk('RRRRR'); await goto(9, 3); await walk('DDD'); await goto(8, 7); await walk('R'); await dialog(); await idle(); },
+      () => F.ventA && S.px === 11 && S.py === 7],
     ['τα γυαλιά', async () => { await goto(14, 3); await walk('U'); fire('Enter'); await dialog(); }, () => F.glasses && termOpen],
     ['ls', () => type(T('ls', 'dir')), () => F.ls1],
     ['readme', () => type(T('cat readme.txt', 'type readme.txt')), () => F.readme],
