@@ -618,7 +618,7 @@ function tokenize(s) {
 }
 const ALIAS = { ls: 'ls', dir: 'ls', cd: 'cd', chdir: 'cd', pwd: 'pwd', cat: 'cat', type: 'cat', more: 'cat', cp: 'cp', copy: 'cp', mv: 'mv', move: 'mv',
   rm: 'rm', del: 'rm', erase: 'rm', mkdir: 'mkdir', md: 'mkdir', touch: 'touch', echo: 'echo', grep: 'grep', findstr: 'grep', nano: 'edit', notepad: 'edit',
-  edit: 'edit', clear: 'clear', cls: 'clear', help: 'help', bit: 'hint', hint: 'hint', exit: 'exit', bash: 'run', sh: 'run', start: 'run', whoami: 'whoami' };
+  edit: 'edit', clear: 'clear', cls: 'clear', help: 'help', man: 'help', bit: 'hint', hint: 'hint', exit: 'exit', bash: 'run', sh: 'run', start: 'run', whoami: 'whoami' };
 const WINC = ['dir', 'type', 'copy', 'move', 'del', 'erase', 'findstr', 'notepad', 'cls', 'md', 'chdir'];
 const NIXC = ['ls', 'cat', 'cp', 'mv', 'rm', 'grep', 'nano', 'clear', 'touch', 'pwd'];
 const OTHER = { ls: 'dir', dir: 'ls', cat: 'type', type: 'cat', cp: 'copy', copy: 'cp', mv: 'move', move: 'mv', rm: 'del', del: 'rm', erase: 'rm',
@@ -657,6 +657,7 @@ function exec(input) {
   if (S.os === 'nix' && WINC.includes(low)) print('(«' + low + '» είναι εντολή των Windows· στο Linux/Mac: ' + OTHER[low] + ')', 'dim');
   if (S.os === 'win' && NIXC.includes(low)) print('(«' + low + '» είναι εντολή του Linux/Mac· στα Windows: ' + OTHER[low] + ')', 'dim');
   const args = tk.slice(1);
+  if (args.some(a => a === '--help' || a === '-h' || a === '/?')) { manual(low); return after(); }  // grep --help, findstr /?
   CMD[cmd](args.filter(a => !/^-\w/.test(a)), args);
   after();
 }
@@ -783,7 +784,7 @@ const CMD = {
     openEditor(node, k);
   },
   clear() { $('tout').innerHTML = ''; },
-  help() {
+  help(a) { if (a[0]) return manual(a[0].toLowerCase());  // man grep, help findstr
     const rows = [['δείχνει τα αρχεία', 'ls', 'dir'], ['μπαίνει σε φάκελο · πίσω', 'cd φάκελος · cd ..', 'cd φάκελος · cd ..'], ['διαβάζει αρχείο', 'cat αρχείο', 'type αρχείο'],
       ['τρέχει πρόγραμμα', './όνομα.sh', 'όνομα.bat'], ['αντιγράφει', 'cp από πού', 'copy από πού'], ['μετακινεί', 'mv από πού', 'move από πού'],
       ['σβήνει', 'rm αρχείο', 'del αρχείο'], ['ψάχνει λέξη', 'grep λέξη αρχείο', 'findstr λέξη αρχείο'], ['επεξεργάζεται', 'nano αρχείο', 'notepad αρχείο'],
@@ -791,12 +792,40 @@ const CMD = {
     print('ΕΝΤΟΛΕΣ (' + C('Linux / Mac', 'Windows') + ')', 'ok');
     print(rows.map(r => C(r[1], r[2]).padEnd(26) + r[0]).join('\n'));
     print('Tab: συμπληρώνει τα ονόματα · *: όλα τα αρχεία (π.χ. ' + C('mv data/* safe', 'move data\\* safe') + ')', 'dim');
+    print('Ο οδηγός μιας εντολής: ' + C('man grep  ή  grep --help', 'help findstr  ή  findstr /?'), 'dim');
   },
   hint() { hint(); },
   exit() { closeTerm(); },
   whoami() { print(S.name + ' (GLS-07)'); },
   run(a) { if (need(a, 1, 'bash όνομα.sh')) runFile(a[0]); },
 };
+// ---------------- ο οδηγός κάθε εντολής (man / --help / help / /?)
+const MAN = {
+  ls: () => ['Δείχνει τα αρχεία και τους φακέλους ενός φακέλου.', C('ls  [φάκελος]', 'dir  [φάκελος]'), C('ls     ls net     ls tools', 'dir     dir net     dir tools')],
+  cd: () => ['Μπαίνει σε φάκελο. Με .. ανεβαίνεις έναν φάκελο, με ' + C('~', '\\') + ' πας στον αρχικό.', 'cd  φάκελος', C('cd tools     cd ..     cd ~/net/server', 'cd tools     cd ..     cd \\net\\server')],
+  pwd: () => ['Δείχνει σε ποιον φάκελο είσαι.' + C('', ' (Στα Windows: cd χωρίς τίποτα μετά.)'), C('pwd', 'cd'), C('pwd', 'cd')],
+  cat: () => ['Δείχνει τι γράφει μέσα ένα αρχείο.', C('cat  αρχείο', 'type  αρχείο'), C('cat readme.txt     cat clues.txt', 'type readme.txt     type clues.txt')],
+  cp: () => ['Αντιγράφει ένα αρχείο. Γράφεις πρώτα ΤΙ αντιγράφεις και μετά ΠΟΥ.', C('cp  από-πού  πού', 'copy  από-πού  πού'), C('cp items/keycard.key net/door-b', 'copy items\\keycard.key net\\door-b')],
+  mv: () => ['Μετακινεί ένα αρχείο (ή του αλλάζει όνομα). Πρώτα ΤΙ, μετά ΠΟΥ. Με * μετακινούνται όλα μαζί.', C('mv  από-πού  πού', 'move  από-πού  πού'), C('mv data/notes.txt safe     mv data/* safe', 'move data\\notes.txt safe     move data\\* safe')],
+  rm: () => ['Σβήνει ένα αρχείο. Προσοχή: δεν γυρίζει πίσω!', C('rm  αρχείο', 'del  αρχείο'), C('rm bot/tracker.log', 'del bot\\tracker.log')],
+  mkdir: () => ['Φτιάχνει καινούργιο φάκελο.', 'mkdir  όνομα', 'mkdir notes'],
+  touch: () => ['Φτιάχνει ένα άδειο αρχείο.', 'touch  όνομα', 'touch todo.txt'],
+  echo: () => ['Γράφει ένα κείμενο. Με > το γράφει σε αρχείο (σβήνει ό,τι είχε!), με >> το προσθέτει στο τέλος.', 'echo  κείμενο  [> ή >>  αρχείο]', 'echo γεια     echo GLS-07 vouno >> access.log'],
+  grep: () => ['Ψάχνει μια λέξη μέσα σε αρχείο και δείχνει μόνο τις γραμμές που την έχουν.', C('grep  λέξη  αρχείο', 'findstr  λέξη  αρχείο'), C('grep GLS-07 access.log', 'findstr GLS-07 access.log')],
+  edit: () => ['Ανοίγει ένα αρχείο για να το αλλάξεις. Βελάκια: γραμμή · Delete: σβήνει τη γραμμή · Ctrl+S: αποθήκευση · Esc: έξοδος.', C('nano  αρχείο', 'notepad  αρχείο'), C('nano access.log', 'notepad access.log')],
+  clear: () => ['Καθαρίζει την οθόνη.', C('clear', 'cls'), C('clear', 'cls')],
+  help: () => ['Δείχνει όλες τις εντολές, ή τον οδηγό μίας.', C('help   ή   man εντολή', 'help   ή   help εντολή'), C('man grep     grep --help', 'help findstr     findstr /?')],
+  hint: () => ['Ζητά βοήθεια από τον Bit για αυτό που κάνεις τώρα (ή F1).', 'bit', 'bit'],
+  exit: () => ['Κλείνει τα γυαλιά (ή Esc).', 'exit', 'exit'],
+  run: () => ['Τρέχει ένα πρόγραμμα.', C('./πρόγραμμα.sh   ή   bash πρόγραμμα.sh', 'πρόγραμμα.bat'), C('./scan.sh', 'scan.bat')],
+};
+function manual(name) {
+  const k = ALIAS[name];
+  if (!k || !MAN[k]) { print('Δεν υπάρχει οδηγός για «' + name + '». Γράψε ' + C('help', 'help') + ' για όλες τις εντολές.', 'err'); return; }
+  const [what, use, ex] = MAN[k]();
+  print('ΟΔΗΓΟΣ · ' + name, 'ok');
+  print('  Τι κάνει:   ' + what + '\n  Πώς γράφεται:  ' + use + '\n  Παράδειγμα:    ' + ex);
+}
 function copyMove(a, move) {
   const name = move ? C('mv', 'move') : C('cp', 'copy');
   if (!need(a, 2, name + ' από-πού πού')) return;
@@ -1978,6 +2007,7 @@ const game = window.game = (function () {
     await type('nano access.log'); fire('Delete'); fire('ctrl+s'); check(F.logMistake && ED.lines.length === LOG.length, 'σβήσιμο ξένης γραμμής: επαναφέρεται');
     fire('Escape'); await idle();
     check(/δεν βρέθηκε/.test(await type('lss')) && /Μήπως εννοείς: ls/.test(tail(2)), 'λάθος εντολή: «Μήπως εννοείς»');
+    check(/Ψάχνει μια λέξη/.test(await type('man grep')) && /Ψάχνει μια λέξη/.test(await type('grep --help')) && /Ψάχνει μια λέξη/.test(await type('findstr /?')) && /Αντιγράφει/.test(await type('help cp')), 'οδηγός: man grep, grep --help, findstr /?, help cp');
     start({ os: 'nix' }); await solve(1, []); await goto(11, 4); await walk('L');
     check(PIN && !passable(10, 4), 'η πόρτα του γραφείου ζητά κωδικό από μέσα');
     for (const d of '1234') fire(d); fire('Enter'); check(PIN.tries === 1 && /ΛΑΘΟΣ/.test(PIN.msg), 'λάθος κωδικός: «ΛΑΘΟΣ ΚΩΔΙΚΟΣ»');
