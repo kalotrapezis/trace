@@ -91,7 +91,9 @@ table.cmds td.alt{color:#7f93a5;font-family:Consolas,monospace}
 .bub{position:relative;background:#eafcff;color:#0b2a3a;border-radius:14px;padding:10px 14px;line-height:1.35;white-space:pre-wrap;font-size:clamp(14px,1.5vw,19px);box-shadow:0 3px 10px #0007}
 #bubbles .bub.old{opacity:.5}
 #bubbles .bub:first-child::before{content:'';position:absolute;top:-10px;left:50%;margin-left:-10px;border:10px solid transparent;border-top:0;border-bottom-color:#eafcff}
-#bubbles .bub b.cmd{font-family:Consolas,monospace;background:#0b2a3a;color:#5dff9a;padding:0 6px;border-radius:4px}
+.bub b.cmd{font-family:Consolas,monospace;background:#0b2a3a;color:#5dff9a;padding:0 6px;border-radius:4px;overflow-wrap:anywhere}
+.bub b.file{font-family:Consolas,monospace;background:#3a3010;color:#ffd23f;padding:0 5px;border-radius:4px;font-weight:bold}
+.bub kbd{font-family:Consolas,monospace;background:#fff;color:#0b2a3a;border:1px solid #0b2a3a;border-bottom-width:3px;border-radius:5px;padding:0 5px;font-weight:bold}
 .bitFace{image-rendering:pixelated}
 #bitBub{position:fixed;top:62px;right:12px;display:flex;align-items:flex-start;gap:10px;z-index:21;max-width:min(560px,74vw)}
 #bitBub .bitFace{width:96px;height:96px;flex:none;filter:drop-shadow(0 4px 8px #000a)}
@@ -361,7 +363,8 @@ function fresh(hero, name, os, calm) {
     } };
   return s;
 }
-function save() { try { if (S) { delete S.fs.d.net; localStorage.setItem(SAVE, JSON.stringify(S)); if (F.scan) S.fs.d.net = S.devices[S.room] || { d: {} }; } } catch (e) {} }
+let NOSAVE = false;  // game.start(): οι δοκιμές δεν γράφουν πάνω στην αποθήκευση του παίκτη
+function save() { try { if (S && !NOSAVE) { delete S.fs.d.net; localStorage.setItem(SAVE, JSON.stringify(S)); if (F.scan) S.fs.d.net = S.devices[S.room] || { d: {} }; } } catch (e) {} }
 function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch (e) { return null; } }
 
 // ---------------- σύστημα αρχείων
@@ -458,15 +461,27 @@ function menuKey(e) {
 const dq = []; let dcur = null, dshown = 0;
 const WHO = { bit: () => 'Bit', hero: () => S.name, bot: () => 'ΦΥΛΑΚΑΣ-01', nar: () => '' };
 let lastTalk = 0;
-function bubble(text) {  // φούσκα δίπλα στο πρόσωπο του Bit, στο τερματικό· οι εντολές μέσα σε «…» φαίνονται σαν κώδικας
-  ev('bit', text); lastTalk = performance.now(); SFX.talk();
+const CMDLIKE = c => /^[\w.~\\/ *>-]+$/.test(c) && (/[./\\]/.test(c) || /^(ls|dir|cd|cat|type|cp|copy|mv|move|rm|del|grep|findstr|nano|notepad|echo)\b/.test(c));
+function fmt(text) {  // στα λόγια του Bit: «εντολή» → πράσινο κουτάκι, αρχεία/φάκελοι → κίτρινο, πλήκτρα → πλήκτρο
+  const keep = [], put = h => (keep.push(h), '\u0001' + (keep.length - 1) + '\u0001');
+  let h = esc(text).replace(/«([^»]+)»/g, (m, c) => CMDLIKE(c.replace(/&gt;/g, '>')) ? put('<b class="cmd">' + c + '</b>') : m);
+  h = h.replace(/(\b[\w-]+(?:\/[\w.-]+)*\.(?:sh|bat|key|cfg|txt|log|sys|dat|png)\b|\bnet[\/\\][\w-]+|\b(?:items|tools|data|safe|net|bot)\b)/g, m => put('<b class="file">' + m + '</b>'));
+  h = h.replace(/\((G|H|I|E|R|Esc|F1)\)|\b(Ctrl\+S|Delete|Enter|Esc|F1|Tab)\b/g, (m, a, b) => a ? '(' + put('<kbd>' + a + '</kbd>') + ')' : put('<kbd>' + b + '</kbd>'));
+  return h.replace(/\u0001(\d+)\u0001/g, (m, i) => keep[+i]);
+}
+const BITLOG = [];
+let STEPLOG = [], capturing = false;  // οι οδηγίες του Bit για το τρέχον βήμα: αυτές φαίνονται πρώτες όταν ανοίγει το τερματικό
+function runStart() { const st = STEPS[S.step]; if (!st) return; STEPLOG = []; capturing = true; try { st.start(); } finally { capturing = false; } }  // ό,τι είπε ο Bit (και με κλειστά γυαλιά): όταν ανοίγει το τερματικό, φαίνονται τα τελευταία
+function bubble(text, quiet) {  // φούσκα δίπλα στο πρόσωπο του Bit, στο τερματικό
+  if (!quiet) { ev('bit', text); lastTalk = performance.now(); SFX.talk(); }
   const box = $('bubbles'), d = document.createElement('div');
-  d.className = 'bub'; d.innerHTML = esc(text).replace(/«([^»]+)»/g, (m, c) => /^[\w.~\\/ *>-]+$/.test(c) && /[./\\]|^(ls|dir|cd|cat|type|cp|copy|mv|move|rm|del|grep|findstr|nano|notepad|echo)\b/.test(c) ? '<b class="cmd">' + c + '</b>' : m);
+  d.className = 'bub'; d.innerHTML = fmt(text);
   box.prepend(d);
   [...box.children].forEach((b, i) => { b.classList.toggle('old', i > 0); if (i > 2) b.remove(); });
 }
 function say(who, text, cb) {
   text = tx(text);
+  if (who === 'bit') { BITLOG.push(text); if (BITLOG.length > 20) BITLOG.shift(); if (capturing) STEPLOG.push(text); }
   if (termOpen) { if (who === 'bit') bubble(text); else print((who === 'bot' ? 'ΦΥΛΑΚΑΣ-01 ▸ ' : '') + text, who === 'bot' ? 'err' : 'sys'); if (cb) cb(); return; }
   ev(who, text);
   dq.push({ who, text, cb });
@@ -487,8 +502,9 @@ function nextDlg() {
   x.clearRect(0, 0, 16, 16);
   x.drawImage(dcur.who === 'bot' ? BOT_IMG : heroSpr(S.hero, 'down', 0, !!F.glasses), 0, 0);
 }
+function showFull() { if (dcur.who === 'bit') dTxt.innerHTML = fmt(dcur.text); else dTxt.textContent = dcur.text; }
 function advanceDlg() {
-  if (dshown < dcur.text.length) { dshown = dcur.text.length; dTxt.textContent = dcur.text; return; }
+  if (dshown < dcur.text.length) { dshown = dcur.text.length; showFull(); return; }
   const cb = dcur.cb; dcur = null;
   if (!dq.length) { $('dlg').classList.add('hidden'); $('bitBub').classList.add('hidden'); }
   if (cb) cb();
@@ -547,6 +563,7 @@ function renderIn() {
 function openTerm(force) {
   if (!force && !F.glasses) { say('hero', 'Δεν έχω κάτι να φορέσω… ακόμα.'); return; }
   termOpen = true; cwd = [];
+  $('bubbles').innerHTML = ''; (STEPLOG.length ? STEPLOG : BITLOG).slice(-3).forEach(t => bubble(t, 1));
   $('term').classList.remove('hidden'); $('goal').classList.add('hidden');
   if (!force && F.bit) print('— νέα σύνδεση · ' + shown([]) + ' —', 'dim');
   renderIn();
@@ -1093,10 +1110,10 @@ const STEPS = [
     done: () => S.room === 'B' },
   { goal: 'Μπες με τα γυαλιά στον φάκελο της πόρτας.', start() {
       bitSay('Βλέπεις την πόρτα δεξιά; Είναι ηλεκτρονική και κλειδωμένη.');
-      bitSay('Το scan βρήκε και αυτήν: άνοιξε τα γυαλιά (G) και μπες στον φάκελο της πόρτας, μέσα στο net.'); },
+      bitSay(C('Το scan βρήκε και αυτήν: άνοιξε τα γυαλιά (G) και μπες στον φάκελό της: «cd net/door-b»', 'Το scan βρήκε και αυτήν: άνοιξε τα γυαλιά (G) και μπες στον φάκελό της: «cd net\\door-b»')); },
     hints: () => ['Οι συσκευές κοντά μας είναι στον φάκελο net.', 'Με την cd (change directory = άλλαξε φάκελο) μπαίνεις σε φάκελο. Πρώτα cd net, μετά cd door-b. Ή μονομιάς. Με cd .. γυρίζεις πίσω.', C('cd net/door-b', 'cd net\\door-b')],
     done: () => F.cdDoor },
-  { goal: 'Μάθε πώς ανοίγει η πόρτα.', start() { bitSay('Μπήκες στον φάκελο της πόρτας! Δες τι έχει μέσα και διάβασε τις ρυθμίσεις της.'); },
+  { goal: 'Μάθε πώς ανοίγει η πόρτα.', start() { bitSay('Μπήκες στον φάκελο της πόρτας! Δες τι έχει μέσα («' + C('ls', 'dir') + '») και διάβασε τις ρυθμίσεις της («' + C('cat lock.cfg', 'type lock.cfg') + '»).'); },
     hints: () => ['Δες τα αρχεία της πόρτας και διάβασε τις ρυθμίσεις της.', C('ls για να δεις, cat για να διαβάσεις.', 'dir για να δεις, type για να διαβάσεις.'), C('ls  και μετά  cat lock.cfg', 'dir  και μετά  type lock.cfg')],
     done: () => F.lock },
   { goal: 'Βρες την κάρτα του φύλακα.', start() {
@@ -1122,13 +1139,14 @@ const STEPS = [
     hints: duelHints, done: () => F.duel1 },
   { goal: 'Σβήσε τα ίχνη μας από το access.log του server.', start() {
       bitSay('Όμως ο server γράφει στο access.log ό,τι γίνεται εδώ μέσα… και εμάς! Τα γυαλιά μας λέγονται GLS-07.');
-      bitSay('Ο server είναι στον φάκελο net/server. Σβήσε ΜΟΝΟ τις δικές μας γραμμές, όχι όλο το αρχείο!'); },
+      bitSay(C('Πήγαινε στον server («cd net/server») και βρες τις δικές μας γραμμές («grep GLS-07 access.log»).', 'Πήγαινε στον server («cd net\\server») και βρες τις δικές μας γραμμές («findstr GLS-07 access.log»).'));
+      bitSay(C('Μετά άνοιξέ το («nano access.log») και σβήσε ΜΟΝΟ αυτές, όχι όλο το αρχείο: βελάκια για να πας στη γραμμή, Delete για να τη σβήσεις, Ctrl+S για αποθήκευση, Esc για έξοδο.', 'Μετά άνοιξέ το («notepad access.log») και σβήσε ΜΟΝΟ αυτές, όχι όλο το αρχείο: βελάκια για να πας στη γραμμή, Delete για να τη σβήσεις, Ctrl+S για αποθήκευση, Esc για έξοδο.')); },
     hints: () => ['Ο server είναι στον φάκελο net/server. Οι δικές μας γραμμές έχουν μέσα το GLS-07.', C('Με  grep GLS-07 access.log  βλέπεις μόνο τις δικές μας. Με  nano access.log  το ανοίγεις για να σβήσεις γραμμές.', 'Με  findstr GLS-07 access.log  βλέπεις μόνο τις δικές μας. Με  notepad access.log  το ανοίγεις για να σβήσεις γραμμές.'),
       C('cd net/server   →   nano access.log   →   σβήσε κάθε γραμμή GLS-07 με Delete   →   Ctrl+S   →   Esc', 'cd net\\server   →   notepad access.log   →   σβήσε κάθε γραμμή GLS-07 με Delete   →   Ctrl+S   →   Esc')],
     done: () => F.logsClean },
   { goal: 'Άφησε ψεύτικο ίχνος: ότι τα GLS-07 πήγαν στο βουνό.', start() {
       bitSay('Καθαρό! Κανείς δεν θα ξέρει ότι ήμασταν εδώ.');
-      bitSay('Ιδέα: ας τους στείλουμε να ψάχνουν αλλού! Πρόσθεσε στο τέλος του access.log μια ψεύτικη γραμμή, ότι τα GLS-07 πήγαν στο βουνό (vouno).'); },
+      bitSay('Ιδέα: ας τους στείλουμε να ψάχνουν αλλού! Πρόσθεσε στο τέλος του access.log μια ψεύτικη γραμμή, ότι τα GLS-07 πήγαν στο βουνό: «echo GLS-07 vouno >> access.log» (με ΔΥΟ >, αλλιώς σβήνεται όλο το αρχείο!)'); },
     hints: () => ['Αν οι φρουροί νομίζουν ότι είμαστε αλλού, θα ψάχνουν εκεί.', 'Η echo γράφει κείμενο. Με >> το προσθέτει στο τέλος ενός αρχείου. (Με ΕΝΑ > σβήνει όλο το αρχείο!)', 'Μέσα στον φάκελο net/server γράψε:  echo GLS-07 vouno >> access.log'],
     done: () => F.fake },
   { goal: 'Βγες από την έξοδο κάτω δεξιά.', start() {
@@ -1148,7 +1166,7 @@ function progress() {
   if (!S || screen !== 'game') return;
   let moved = false;
   while (STEPS[S.step] && STEPS[S.step].done()) { S.step++; moved = true; }
-  if (moved) { hintLvl = 0; setGoal(); ev('step', S.step + ' · ' + $('goalTxt').textContent); save(); STEPS[S.step] && STEPS[S.step].start(); }
+  if (moved) { hintLvl = 0; setGoal(); ev('step', S.step + ' · ' + $('goalTxt').textContent); save(); runStart(); }
 }
 
 // ---------------- κόσμος
@@ -1667,7 +1685,7 @@ function frame(now) {
   else if (!busy() && lastDir && held[lastDir]) tryMove(lastDir);
   if (dcur && dshown < dcur.text.length) {
     const before = Math.floor(dshown); dshown = Math.min(dcur.text.length, dshown + dt * 0.07);
-    if (Math.floor(dshown) !== before) { dTxt.textContent = dcur.text.slice(0, Math.floor(dshown)); if (Math.floor(dshown) % 3 === 0) SFX.talk(); }
+    if (Math.floor(dshown) !== before) { if (dshown >= dcur.text.length) showFull(); else dTxt.textContent = dcur.text.slice(0, Math.floor(dshown)); if (Math.floor(dshown) % 3 === 0) SFX.talk(); }
   }
   duelTick(dt); duelUI();
   if (!$('bitBub').classList.contains('hidden')) drawFace($('bitBub').firstChild, dcur && dshown < dcur.text.length, now);
@@ -1727,8 +1745,8 @@ function startGame(loaded) {
   delete S.fs.d.bot; delete S.fs.d['nani.sh']; delete S.fs.d['nani.bat'];
   enterRoom(); setGoal(); drawGoalBit();
   if (loaded) {
-    STEPS[S.step] && STEPS[S.step].start();
-  } else STEPS[0].start();
+    runStart();
+  } else runStart();
 }
 function drawGoalBit() { const x = $('goalBit').getContext('2d'); x.clearRect(0, 0, 16, 16); x.drawImage(BIT_IMG, 0, 0); }
 function pause() {
@@ -1895,7 +1913,7 @@ const game = window.game = (function () {
   }
   function duelTime(ms) { for (let t = 0; t < ms && D && D.running; t += 250) duelTick(250); duelUI(); return state().duel; }
   function start(o = {}) {
-    closeMenu(); termOpen = false; ED = null; D = null; GRAB = null; PIN = null; $('pin').classList.add('hidden'); tBusy = false; fadeBusy = false; mv = null; queued = null;
+    NOSAVE = true; closeMenu(); termOpen = false; ED = null; D = null; GRAB = null; PIN = null; $('pin').classList.add('hidden'); tBusy = false; fadeBusy = false; mv = null; queued = null;
     ['term', 'duel', 'editor', 'end', 'menu'].forEach(id => $(id).classList.add('hidden')); $('fade').style.opacity = 0;
     newGame(o.hero || 'boy', o.name || 'Τεστ', o.os || 'nix', o.calm !== false);
     dq.length = 0; dcur = null; startGame(); return state();
