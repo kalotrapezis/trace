@@ -471,7 +471,14 @@ function fmt(text) {  // στα λόγια του Bit: «εντολή» → πρ
 }
 const BITLOG = [];
 let STEPLOG = [], capturing = false;  // οι οδηγίες του Bit για το τρέχον βήμα: αυτές φαίνονται πρώτες όταν ανοίγει το τερματικό
-function runStart() { const st = STEPS[S.step]; if (!st) return; STEPLOG = []; capturing = true; try { st.start(); } finally { capturing = false; } }  // ό,τι είπε ο Bit (και με κλειστά γυαλιά): όταν ανοίγει το τερματικό, φαίνονται τα τελευταία
+function runStart() { const st = STEPS[S.step]; if (!st) return; STEPLOG = []; capturing = true; try { st.start(); } finally { capturing = false; } lastCoach = ''; coach(); }
+// ο Bit ακολουθεί τις κινήσεις σου: λέει μόνο την επόμενη οδηγία, ανάλογα με το πού είσαι και τι έκανες
+let lastCoach = '';
+const at = p => cwd.join('/').toLowerCase() === p, term = t => termOpen ? t : 'Άνοιξε τα γυαλιά (G).';
+function coach() {
+  const st = S && STEPS[S.step]; if (!st || !st.coach || !F.bit || D || screen !== 'game') return;
+  const t = st.coach(); if (t && t !== lastCoach) { lastCoach = t; bitSay(t); }
+}  // ό,τι είπε ο Bit (και με κλειστά γυαλιά): όταν ανοίγει το τερματικό, φαίνονται τα τελευταία
 function bubble(text, quiet) {  // φούσκα δίπλα στο πρόσωπο του Bit, στο τερματικό
   if (!quiet) { ev('bit', text); lastTalk = performance.now(); SFX.talk(); }
   const box = $('bubbles'), d = document.createElement('div');
@@ -563,10 +570,10 @@ function renderIn() {
 function openTerm(force) {
   if (!force && !F.glasses) { say('hero', 'Δεν έχω κάτι να φορέσω… ακόμα.'); return; }
   termOpen = true; cwd = [];
-  $('bubbles').innerHTML = ''; (STEPLOG.length ? STEPLOG : BITLOG).slice(-3).forEach(t => bubble(t, 1));
+  $('bubbles').innerHTML = ''; (STEPLOG.length ? STEPLOG : BITLOG).slice(-2).forEach(t => bubble(t, 1));
   $('term').classList.remove('hidden'); $('goal').classList.add('hidden');
   if (!force && F.bit) print('— νέα σύνδεση · ' + shown([]) + ' —', 'dim');
-  renderIn();
+  renderIn(); lastCoach = ''; coach();
 }
 const canClose = () => F.bit && !D && !tBusy;
 function closeTerm() {
@@ -661,7 +668,7 @@ function exec(input) {
   CMD[cmd](args.filter(a => !/^-\w/.test(a)), args);
   after();
 }
-function after() { react(); progress(); renderIn(); }
+function after() { react(); progress(); coach(); renderIn(); }
 function findExe(name) {
   const w = walk(cwd); if (!w) return null;
   for (const n of [name, name + '.bat', name + '.sh']) { const [k, node] = child(w.n, n); if (node && node.x) return k; }
@@ -1111,53 +1118,68 @@ const STEPS = [
   { goal: 'Πήγαινε στην πόρτα και δείξε στον Bit πώς λειτουργεί.', start() { bitSay('Εγώ θα σε βοηθήσω! Πήγαινε κοντά στην πόρτα και δείξε μου πώς λειτουργεί.'); },
     hints: () => ['Η πόρτα με τα μπετά, στον αριστερό τοίχο του γραφείου.', 'Πήγαινε δίπλα της, από μέσα, και κοίτα προς τα εκεί.', 'Στάσου ακριβώς δεξιά από την πόρτα, πάτα ← και μετά Enter.'],
     done: () => F.showDoor },
-  { goal: 'Μπες στον φάκελο tools.', start() { bitSay('Πρώτα πρέπει να βρούμε ποιοι υπολογιστές υπάρχουν γύρω μας. Το πρόγραμμα εντοπισμού είναι στον φάκελο tools. Μπες εκεί γράφοντας «cd tools» και πάτα Enter.'); },
+  { goal: 'Μπες στον φάκελο tools.', start() {
+      bitSay('Πρώτα πρέπει να βρούμε ποιοι υπολογιστές υπάρχουν γύρω μας. Το πρόγραμμα εντοπισμού είναι στον φάκελο tools.'); },
+    coach: () => term('Μπες στον φάκελο tools: «cd tools»'),
     hints: () => ['Το πρόγραμμα εντοπισμού είναι στον φάκελο tools.', 'Με την cd (change directory = άλλαξε φάκελο) μπαίνεις σε φάκελο.', 'cd tools'],
     done: () => F.cdTools },
-  { goal: 'Δες τι προγράμματα έχει ο φάκελος tools.', start() { bitSay('Μπήκες! Δες τώρα τι έχει μέσα: «' + C('ls', 'dir') + '»'); },
+  { goal: 'Δες τι προγράμματα έχει ο φάκελος tools.', start() {
+      bitSay('Μπήκες!'); },
+    coach: () => term(at('tools') ? 'Δες τι έχει μέσα: «' + C('ls', 'dir') + '»' : 'Γύρνα στο tools: «' + C('cd ~/tools', 'cd \\tools') + '»'),
     hints: () => ['Πρώτα κοιτάμε τι υπάρχει στον φάκελο.', C('Η ls (από το list = λίστα) δείχνει τα αρχεία του φακέλου.', 'Η dir (από το directory = φάκελος) δείχνει τα αρχεία του φακέλου.'), C('ls', 'dir')],
     done: () => F.lsTools },
-  { goal: 'Τρέξε το πρόγραμμα εντοπισμού scan.', start() { bitSay(C('Το scan.sh ψάχνει υπολογιστές στο δίκτυο. Στο Linux και στο Mac ένα πρόγραμμα τρέχει με ./ μπροστά: «./scan.sh»', 'Το scan.bat ψάχνει υπολογιστές στο δίκτυο. Στα Windows ένα .bat τρέχει αν γράψεις το όνομά του: «scan.bat»')); },
+  { goal: 'Τρέξε το πρόγραμμα εντοπισμού scan.', start() {
+      bitSay(C('Το scan.sh ψάχνει υπολογιστές στο δίκτυο.', 'Το scan.bat ψάχνει υπολογιστές στο δίκτυο.')); },
+    coach: () => term(at('tools') ? C('Στο Linux και στο Mac ένα πρόγραμμα τρέχει με ./ μπροστά: «./scan.sh»', 'Στα Windows ένα .bat τρέχει αν γράψεις το όνομά του: «scan.bat»') : 'Γύρνα στο tools: «' + C('cd ~/tools', 'cd \\tools') + '»'),
     hints: () => ['Το scan βρίσκει τους υπολογιστές γύρω μας.', C('Τα προγράμματα του φακέλου τρέχουν με ./ μπροστά από το όνομα.', 'Τα .bat τρέχουν αν γράψεις το όνομά τους.'), C('./scan.sh', 'scan.bat')],
     done: () => F.scan },
-  { goal: 'Μπες στον φάκελο του κεντρικού υπολογιστή.', start() { bitSay(C('Βρήκαμε τον κεντρικό υπολογιστή, τον central! Ο φάκελός του είναι μέσα στο net, στον αρχικό φάκελο. Από εδώ: «cd ../net/central» (ή «cd ~/net/central»).', 'Βρήκαμε τον κεντρικό υπολογιστή, τον central! Ο φάκελός του είναι μέσα στο net, στον αρχικό φάκελο. Από εδώ: «cd ..\\net\\central» (ή «cd \\net\\central»).')); },
+  { goal: 'Μπες στον φάκελο του κεντρικού υπολογιστή.', start() {
+      bitSay('Βρήκαμε τον κεντρικό υπολογιστή, τον central! Ο φάκελός του είναι μέσα στο net, στον αρχικό φάκελο.'); },
+    coach: () => term('Πήγαινε εκεί: «' + C('cd ~/net/central', 'cd \\net\\central') + '»' + (at('tools') ? C(' (ή «cd ../net/central»)', ' (ή «cd ..\\net\\central»)') : '')),
     hints: () => ['Ο central είναι στον φάκελο net, που βρίσκεται στον αρχικό φάκελο, όχι μέσα στο tools.', C('Με cd .. ανεβαίνεις έναν φάκελο· με ~ ξεκινάς από τον αρχικό.', 'Με cd .. ανεβαίνεις έναν φάκελο· με \\ ξεκινάς από τον αρχικό.'), C('cd ~/net/central', 'cd \\net\\central')],
     done: () => F.cdCentral },
-  { goal: 'Δες τι ελέγχει ο central.', start() { bitSay('Είσαι μέσα στον central! Δες τα αρχεία του («' + C('ls', 'dir') + '») και διάβασε αυτό με τις πόρτες («' + C('cat', 'type') + '» και το όνομά του).'); },
+  { goal: 'Δες τι ελέγχει ο central.', start() {
+      bitSay('Είσαι μέσα στον central!'); },
+    coach: () => term(at('net/central') ? 'Δες τα αρχεία του («' + C('ls', 'dir') + '») και διάβασε αυτό με τις πόρτες («' + C('cat doors.cfg', 'type doors.cfg') + '»).' : 'Γύρνα στον central: «' + C('cd ~/net/central', 'cd \\net\\central') + '»'),
     hints: () => ['Δες τα αρχεία του central και διάβασε αυτό για τις πόρτες.', C('ls για να δεις, cat για να διαβάσεις.', 'dir για να δεις, type για να διαβάσεις.'), C('cat doors.cfg', 'type doors.cfg')],
     done: () => F.doors },
   { goal: 'Τρέξε το πρόγραμμα open-door του Bit.', start() {
       S.fs.d.tools.d['open-door' + ext()] = { x: 'open', gen: 'exe' };
       bitSay('Αυτό ήθελα! Ο central ανοίγει πόρτες χωρίς κωδικό, αν του το ζητήσει πρόγραμμα με την εντολή MAINT OPEN.');
-      bitSay(C('Μόλις έγραψα ένα τέτοιο πρόγραμμα, το open-door, στον φάκελο tools. Γύρνα εκεί («cd ~/tools») και τρέξ’ το («./open-door.sh»).', 'Μόλις έγραψα ένα τέτοιο πρόγραμμα, το open-door, στον φάκελο tools. Γύρνα εκεί («cd \\tools») και τρέξ’ το («open-door.bat»).')); },
+      bitSay('Μόλις έγραψα ένα τέτοιο πρόγραμμα, το open-door, στον φάκελο tools.'); },
+    coach: () => term(at('tools') ? 'Τρέξ’ το: «' + C('./open-door.sh', 'open-door.bat') + '»' : 'Γύρνα στο tools: «' + C('cd ~/tools', 'cd \\tools') + '»'),
     hints: () => ['Το open-door είναι στον φάκελο tools.', C('Πήγαινε στο tools με cd και τρέξε το πρόγραμμα με ./ μπροστά.', 'Πήγαινε στο tools με cd και τρέξε το πρόγραμμα με το όνομά του.'), C('cd ~/tools   και μετά   ./open-door.sh', 'cd \\tools   και μετά   open-door.bat')],
     done: STEPS_OPEN },
   { goal: 'Βγες από το γραφείο και πήγαινε στον διάδρομο.', start() {
-      bitSay('Κλείσε τα γυαλιά (Esc). Η πόρτα για τον διάδρομο είναι στον κάτω τοίχο της εισόδου: την ξεκλείδωσα κι αυτή.');
+      bitSay('Η πόρτα για τον διάδρομο είναι στον κάτω τοίχο της εισόδου: την ξεκλείδωσα κι αυτή.');
       bitSay('Τα γυαλιά τα ανοίγεις ξανά όποτε θες με το G.'); },
+    coach: () => termOpen ? 'Κλείσε τα γυαλιά (Esc) και πάμε στον διάδρομο.' : '',
     hints: () => ['Η πόρτα για τον διάδρομο είναι στον κάτω τοίχο της εισόδου, εκεί απ’ όπου μπήκες.', 'Κλείσε τα γυαλιά με Esc, βγες από το γραφείο και περπάτα με τα βελάκια.', 'Βγες από την πόρτα που άνοιξε, πήγαινε κάτω αριστερά και περπάτα μέσα στην πόρτα του κάτω τοίχου.'],
     done: () => S.room === 'B' },
   { goal: 'Μπες με τα γυαλιά στον φάκελο της πόρτας.', start() {
-      bitSay('Βλέπεις την πόρτα δεξιά; Είναι ηλεκτρονική και κλειδωμένη.');
-      bitSay(C('Το scan βρήκε και αυτήν: άνοιξε τα γυαλιά (G) και μπες στον φάκελό της: «cd net/door-b»', 'Το scan βρήκε και αυτήν: άνοιξε τα γυαλιά (G) και μπες στον φάκελό της: «cd net\\door-b»')); },
+      bitSay('Βλέπεις την πόρτα δεξιά; Είναι ηλεκτρονική και κλειδωμένη. Το scan βρήκε και αυτήν.'); },
+    coach: () => term('Μπες στον φάκελό της: «' + (at('') ? C('cd net/door-b', 'cd net\\door-b') : C('cd ~/net/door-b', 'cd \\net\\door-b')) + '»'),
     hints: () => ['Οι συσκευές κοντά μας είναι στον φάκελο net.', 'Με την cd (change directory = άλλαξε φάκελο) μπαίνεις σε φάκελο. Πρώτα cd net, μετά cd door-b. Ή μονομιάς. Με cd .. γυρίζεις πίσω.', C('cd net/door-b', 'cd net\\door-b')],
     done: () => F.cdDoor },
-  { goal: 'Μάθε πώς ανοίγει η πόρτα.', start() { bitSay('Μπήκες στον φάκελο της πόρτας! Δες τι έχει μέσα («' + C('ls', 'dir') + '») και διάβασε τις ρυθμίσεις της («' + C('cat lock.cfg', 'type lock.cfg') + '»).'); },
+  { goal: 'Μάθε πώς ανοίγει η πόρτα.', start() {
+      bitSay('Μπήκες στον φάκελο της πόρτας!'); },
+    coach: () => term(at('net/door-b') ? 'Δες τι έχει μέσα («' + C('ls', 'dir') + '») και διάβασε τις ρυθμίσεις της («' + C('cat lock.cfg', 'type lock.cfg') + '»).' : 'Γύρνα στον φάκελο της πόρτας: «' + C('cd ~/net/door-b', 'cd \\net\\door-b') + '»'),
     hints: () => ['Δες τα αρχεία της πόρτας και διάβασε τις ρυθμίσεις της.', C('ls για να δεις, cat για να διαβάσεις.', 'dir για να δεις, type για να διαβάσεις.'), C('ls  και μετά  cat lock.cfg', 'dir  και μετά  type lock.cfg')],
     done: () => F.lock },
   { goal: 'Βρες την κάρτα του φύλακα.', start() {
       bitSay('Η πόρτα ανοίγει μόνο αν βρει μέσα στον φάκελό της το αρχείο keycard.key: την κάρτα του φύλακα.');
-      bitSay('Θα είναι στο φυλάκιό του, πάνω αριστερά. Όμως με τη φωτιά έπεσαν τα ράφια, και τα κιβώτια έκλεισαν την πόρτα του φυλακίου.');
-      bitSay('Κλείσε τα γυαλιά (Esc) και άνοιξε δρόμο.'); },
+      bitSay('Θα είναι στο φυλάκιό του, πάνω αριστερά. Όμως με τη φωτιά έπεσαν τα ράφια, και τα κιβώτια έκλεισαν την πόρτα του φυλακίου.'); },
+    coach: () => termOpen ? 'Κλείσε τα γυαλιά (Esc) και άνοιξε δρόμο προς το φυλάκιο.' : '',
     hints: () => ['Τα κιβώτια που έπεσαν κλείνουν την πόρτα του φυλακίου, πάνω αριστερά. Πρέπει να τα παραμερίσεις.', 'Τα κιβώτια μόνο σπρώχνονται, δεν τραβιούνται. Σκέψου προς τα πού να πάει το καθένα, για να μη σου κλείσει τον δρόμο.', 'Σπρώξε το δεξί κιβώτιο προς τα πάνω (στάσου από κάτω του). Μετά σπρώξε το κιβώτιο της πόρτας αριστερά, μέσα στο φυλάκιο, ως τον τοίχο. Αν κολλήσει: R.'],
     done: () => F.keycard },
   { goal: 'Βάλε την κάρτα στον φάκελο της πόρτας.', start() {
       bitSay('Τα γυαλιά σκάναραν την κάρτα: τώρα είναι αρχείο, το keycard.key, στον φάκελο items.');
-      bitSay('Πρέπει να μπει ένα αντίγραφό της στον φάκελο της πόρτας. Άνοιξε τα γυαλιά (G).');
-      bitSay(C('Η cp (copy = αντέγραψε) θέλει δύο πράγματα: ΤΙ αντιγράφεις και ΠΟΥ. Από τον αρχικό φάκελο («cd ~») γράψε: «cp items/keycard.key net/door-b»', 'Η copy θέλει δύο πράγματα: ΤΙ αντιγράφεις και ΠΟΥ. Από τον αρχικό φάκελο («cd \\») γράψε: «copy items\\keycard.key net\\door-b»')); },
+      bitSay(C('Πρέπει να μπει ένα αντίγραφό της στον φάκελο της πόρτας. Η cp (copy = αντέγραψε) θέλει δύο πράγματα: ΤΙ αντιγράφεις και ΠΟΥ.', 'Πρέπει να μπει ένα αντίγραφό της στον φάκελο της πόρτας. Η copy θέλει δύο πράγματα: ΤΙ αντιγράφεις και ΠΟΥ.')); },
+    coach: () => term(at('') ? 'Γράψε: «' + C('cp items/keycard.key net/door-b', 'copy items\\keycard.key net\\door-b') + '»' : 'Γύρνα πρώτα στον αρχικό φάκελο: «' + C('cd ~', 'cd \\') + '»'),
     hints: () => ['Η πόρτα θέλει το keycard.key μέσα στον φάκελό της, το net/door-b.', C('Η cp (copy = αντέγραψε) θέλει δύο πράγματα: ΤΙ αντιγράφω και ΠΟΥ. Τα γυαλιά ανοίγουν πάντα στον αρχικό φάκελο ~ (αλλιώς: cd ~).', 'Η copy θέλει δύο πράγματα: ΤΙ αντιγράφω και ΠΟΥ. Τα γυαλιά ανοίγουν πάντα στον αρχικό φάκελο C:\\GLASSES (αλλιώς: cd \\).'), C('cp items/keycard.key net/door-b', 'copy items\\keycard.key net\\door-b')],
     done: () => F.doorB },
   { goal: 'Πέρνα την πόρτα του διαδρόμου.', start() { bitSay('Μπιπ-μπιπ! Η πόρτα δέχτηκε την κάρτα και άνοιξε!'); bitSay('Πάμε στην αίθουσα του server. Εκεί θα δούμε τι έγινε τη νύχτα της φωτιάς.'); },
+    coach: () => termOpen ? 'Κλείσε τα γυαλιά (Esc) και πέρνα την πόρτα.' : '',
     hints: () => ['Η πόρτα είναι στον δεξιό τοίχο του διαδρόμου.', 'Κλείσε τα γυαλιά (Esc) και περπάτα ως εκεί.', 'Περπάτα δεξιά μέχρι να περάσεις την πόρτα.'],
     done: () => S.room === 'C' },
   { goal: 'Νίκησε τον ΦΥΛΑΚΑ-01 πριν σε βρει.', start() {
@@ -1168,14 +1190,15 @@ const STEPS = [
     hints: duelHints, done: () => F.duel1 },
   { goal: 'Σβήσε τα ίχνη μας από το access.log του server.', start() {
       bitSay('Όμως ο server γράφει στο access.log ό,τι γίνεται εδώ μέσα… και εμάς! Τα γυαλιά μας λέγονται GLS-07.');
-      bitSay(C('Πήγαινε στον server («cd net/server») και βρες τις δικές μας γραμμές («grep GLS-07 access.log»).', 'Πήγαινε στον server («cd net\\server») και βρες τις δικές μας γραμμές («findstr GLS-07 access.log»).'));
-      bitSay(C('Μετά άνοιξέ το («nano access.log») και σβήσε ΜΟΝΟ αυτές, όχι όλο το αρχείο: βελάκια για να πας στη γραμμή, Delete για να τη σβήσεις, Ctrl+S για αποθήκευση, Esc για έξοδο.', 'Μετά άνοιξέ το («notepad access.log») και σβήσε ΜΟΝΟ αυτές, όχι όλο το αρχείο: βελάκια για να πας στη γραμμή, Delete για να τη σβήσεις, Ctrl+S για αποθήκευση, Esc για έξοδο.')); },
+      bitSay('Πρέπει να σβήσουμε ΜΟΝΟ τις δικές μας γραμμές, όχι όλο το αρχείο!'); },
+    coach: () => !termOpen ? 'Άνοιξε τα γυαλιά (G).' : ED ? 'Πήγαινε με τα βελάκια σε κάθε γραμμή με GLS-07 και σβήσ’ τη με Delete. Μετά Ctrl+S για αποθήκευση και Esc για έξοδο.' : !at('net/server') ? 'Πήγαινε στον server: «' + C('cd ~/net/server', 'cd \\net\\server') + '»' : !F.grep ? 'Βρες τις δικές μας γραμμές: «' + C('grep GLS-07 access.log', 'findstr GLS-07 access.log') + '»' : 'Τώρα άνοιξέ το για να τις σβήσεις: «' + C('nano access.log', 'notepad access.log') + '»',
     hints: () => ['Ο server είναι στον φάκελο net/server. Οι δικές μας γραμμές έχουν μέσα το GLS-07.', C('Με  grep GLS-07 access.log  βλέπεις μόνο τις δικές μας. Με  nano access.log  το ανοίγεις για να σβήσεις γραμμές.', 'Με  findstr GLS-07 access.log  βλέπεις μόνο τις δικές μας. Με  notepad access.log  το ανοίγεις για να σβήσεις γραμμές.'),
       C('cd net/server   →   nano access.log   →   σβήσε κάθε γραμμή GLS-07 με Delete   →   Ctrl+S   →   Esc', 'cd net\\server   →   notepad access.log   →   σβήσε κάθε γραμμή GLS-07 με Delete   →   Ctrl+S   →   Esc')],
     done: () => F.logsClean },
   { goal: 'Άφησε ψεύτικο ίχνος: ότι τα GLS-07 πήγαν στο βουνό.', start() {
       bitSay('Καθαρό! Κανείς δεν θα ξέρει ότι ήμασταν εδώ.');
-      bitSay('Ιδέα: ας τους στείλουμε να ψάχνουν αλλού! Πρόσθεσε στο τέλος του access.log μια ψεύτικη γραμμή, ότι τα GLS-07 πήγαν στο βουνό: «echo GLS-07 vouno >> access.log» (με ΔΥΟ >, αλλιώς σβήνεται όλο το αρχείο!)'); },
+      bitSay('Ιδέα: ας τους στείλουμε να ψάχνουν αλλού, με μια ψεύτικη γραμμή στο τέλος του access.log: ότι τα GLS-07 πήγαν στο βουνό!'); },
+    coach: () => term(ED ? 'Βγες πρώτα από τον επεξεργαστή (Esc).' : at('net/server') ? 'Γράψε: «echo GLS-07 vouno >> access.log» (με ΔΥΟ >, αλλιώς σβήνεται όλο το αρχείο!)' : 'Γύρνα στον server: «' + C('cd ~/net/server', 'cd \\net\\server') + '»'),
     hints: () => ['Αν οι φρουροί νομίζουν ότι είμαστε αλλού, θα ψάχνουν εκεί.', 'Η echo γράφει κείμενο. Με >> το προσθέτει στο τέλος ενός αρχείου. (Με ΕΝΑ > σβήνει όλο το αρχείο!)', 'Μέσα στον φάκελο net/server γράψε:  echo GLS-07 vouno >> access.log'],
     done: () => F.fake },
   { goal: 'Βγες από την έξοδο κάτω δεξιά.', start() {
@@ -1183,6 +1206,7 @@ const STEPS = [
       bitSay('Στάσου… Κοίτα αυτή τη γραμμή του log:  ' + CLUE); clue('harbor', 1);
       bitSay('Στις 10/12, στις 22:06, ένα φορτηγό της ΟΦΙΣ πήγε στο ΛΙΜΑΝΙ, στην αποθήκη 7. Και φορτίο: Δ. ΑΛΕΞΙΟΥ. Η Δανάη ζει! Εκεί την πήγαν!');
       bitSay('Ξεκλείδωσα την έξοδο, κάτω δεξιά. Πάμε στο λιμάνι!'); },
+    coach: () => termOpen ? 'Κλείσε τα γυαλιά (Esc) και πήγαινε στην έξοδο, κάτω δεξιά.' : '',
     hints: () => ['Η έξοδος είναι στον δεξιό τοίχο, κάτω.', 'Κλείσε τα γυαλιά (Esc) και περπάτα ως εκεί.', 'Πήγαινε στην κάτω δεξιά γωνία και περπάτα δεξιά.'],
     done: () => false },
 ];
@@ -2007,6 +2031,11 @@ const game = window.game = (function () {
     await type('nano access.log'); fire('Delete'); fire('ctrl+s'); check(F.logMistake && ED.lines.length === LOG.length, 'σβήσιμο ξένης γραμμής: επαναφέρεται');
     fire('Escape'); await idle();
     check(/δεν βρέθηκε/.test(await type('lss')) && /Μήπως εννοείς: ls/.test(tail(2)), 'λάθος εντολή: «Μήπως εννοείς»');
+    start({ os: 'nix' }); await solve(WALK.findIndex(w => w[0] === 'καθαρά logs'), []); fire('Escape'); await dialog();
+    const last = () => BITLOG[BITLOG.length - 1] || '';
+    fire('g'); const c1 = last(); await type('cd net/server'); const c2 = last(); F.grep = 0; await type('grep GLS-07 access.log'); const c3 = last(); await type('nano access.log'); const c4 = last();
+    check(/cd ~\/net\/server/.test(c1) && /grep GLS-07/.test(c2) && /nano access.log/.test(c3) && /Delete/.test(c4), 'ο Bit ακολουθεί τις κινήσεις: cd → grep → nano → Delete');
+    fire('Escape'); await idle();
     check(/Ψάχνει μια λέξη/.test(await type('man grep')) && /Ψάχνει μια λέξη/.test(await type('grep --help')) && /Ψάχνει μια λέξη/.test(await type('findstr /?')) && /Αντιγράφει/.test(await type('help cp')), 'οδηγός: man grep, grep --help, findstr /?, help cp');
     start({ os: 'nix' }); await solve(1, []); await goto(11, 4); await walk('L');
     check(PIN && !passable(10, 4), 'η πόρτα του γραφείου ζητά κωδικό από μέσα');
