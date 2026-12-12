@@ -294,7 +294,8 @@ const LINKS = {
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 // ---------------- κατάσταση
-const SAVE = 'ixnos-ch1';
+const SAVE = 'ixnos-ch1-v2';  // άλλαξε το v όταν αλλάζουν τα βήματα: οι παλιές αποθηκεύσεις δεν ταιριάζουν
+try { localStorage.removeItem('ixnos-ch1'); } catch (e) {}
 let S = null, F = {};
 const C = (nix, win) => S && S.os === 'win' ? win : nix;
 const tx = s => String(s).replace(/\{([^|}]*)\|([^}]*)\}/g, (_, m, f) => S && S.hero === 'girl' ? f : m).replace(/\{name\}/g, S ? S.name : '');
