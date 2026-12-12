@@ -82,6 +82,7 @@ table.cmds td.alt{color:#7f93a5;font-family:Consolas,monospace}
 .stars i{color:#334;font-style:normal}
 .why{color:#9fb3c8;font-size:15px}
 #tmain{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+#rain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.35;z-index:1}
 #bitSide{width:min(34%,400px);border-left:2px solid #39d0ff44;padding:16px 14px;display:flex;flex-direction:column;align-items:center;gap:8px;font-family:'Trebuchet MS','Segoe UI',sans-serif;overflow-y:auto}
 #bitSide .bitFace{width:128px;height:128px}
 #bitSide .name{color:#39d0ff;font-weight:900;font-size:1.1em}
@@ -126,6 +127,7 @@ table.cmds td.alt{color:#7f93a5;font-family:Consolas,monospace}
     <div id="dTrace"></div>
     <div id="dFiles"></div>
   </div>
+  <canvas id="rain" class="hidden"></canvas>
   <div id="tout"></div>
   <div id="tin"></div>
   <div id="editor" class="hidden"><div id="edHead"></div><div id="edBody"></div><div id="edMsg"></div><div id="edFoot"></div></div>
@@ -505,11 +507,37 @@ function print(t, cls = 'cmd', html) {
   o.scrollTop = o.scrollHeight;
 }
 let FAST = false;  // game.test(): χωρίς αναμονές
+// ---------------- «Matrix»: βροχή χαρακτήρων και προσπάθειες που αποτυγχάνουν, ώσπου… ΠΡΟΣΒΑΣΗ ΕΠΕΤΡΑΠΗ
+let rainUntil = 0;
+function rain(ms) {
+  if (FAST) return;
+  const c = $('rain'), x = c.getContext('2d'), G = '01ΑΒΓΔΕΘΛΞΠΣΦΨΩ#$%&<>/\\*+=';
+  c.width = c.clientWidth || 600; c.height = c.clientHeight || 400; c.classList.remove('hidden');
+  const cols = Math.ceil(c.width / 14), y = Array.from({ length: cols }, () => Math.random() * -40);
+  rainUntil = performance.now() + ms;
+  (function f() {
+    if (performance.now() > rainUntil) { c.classList.add('hidden'); x.clearRect(0, 0, c.width, c.height); return; }
+    x.fillStyle = 'rgba(2,10,16,.18)'; x.fillRect(0, 0, c.width, c.height); x.font = 'bold 14px Consolas,monospace';
+    y.forEach((v, i) => { x.fillStyle = Math.random() < .1 ? '#eafff0' : '#3dff8a'; x.fillText(G[(Math.random() * G.length) | 0], i * 14, v * 16); y[i] = v * 16 > c.height && Math.random() > .95 ? 0 : v + 1; });
+    requestAnimationFrame(f);
+  })();
+}
+const hexLine = () => Array.from({ length: 6 }, () => '0x' + ((Math.random() * 65536) | 0).toString(16).toUpperCase().padStart(4, '0')).join(' ');
+function hack(target, what, done, cb) {  // «προσπαθεί και προσπαθεί και τα καταφέρνει»
+  const tries = 2 + (Math.random() < .5 ? 1 : 0), list = [['Σύνδεση με ' + target + ' …', 'dim', () => beep(800, .05)]];
+  for (let t = 1; t <= tries; t++) {
+    list.push([hexLine(), 'dim', () => beep(1200 + Math.random() * 600, .02)], [hexLine(), 'dim']);
+    list.push(t < tries ? ['  ' + what + ' #' + t + ' … ✖ ΑΠΟΡΡΙΦΘΗΚΕ', 'err', () => beep(160, .12, 'sawtooth', .03)] : ['  ' + what + ' #' + t + ' … ✔ ΔΕΚΤΟ', 'ok', () => beep(1000, .08)]);
+  }
+  list.push(['░░░░░░░░░░   0%', 'ok'], ['█████░░░░░  50%', 'ok', () => beep(700, .04)], ['██████████ 100%', 'ok', () => beep(900, .05)], ['>>> ΠΡΟΣΒΑΣΗ ΕΠΕΤΡΑΠΗ <<<', 'big', () => SFX.ok()], [done, 'ok']);
+  rain(list.length * 230 + 300);
+  printSeq(list, 230, cb);
+}
 function printSeq(list, ms, cb) {
   if (FAST) ms = 0;
   tBusy = true; renderIn();
   let i = 0;
-  (function nx() { if (i >= list.length) { tBusy = false; renderIn(); cb && cb(); return; } print(...list[i++]); later(ms, nx); })();
+  (function nx() { if (i >= list.length) { tBusy = false; renderIn(); cb && cb(); return; } const it = list[i++]; print(it[0], it[1]); if (it[2]) it[2](); later(ms, nx); })();
 }
 const prompt = () => C('bit@GLS-07:' + shown(walk(cwd) ? walk(cwd).names : []) + '$ ', shown(walk(cwd) ? walk(cwd).names : []) + '>');
 function renderIn() {
@@ -954,7 +982,7 @@ const EXE = {
   open() {
     if (F.doorA) { print('door-a: η πόρτα είναι ήδη ανοιχτή.', 'dim'); return; }
     if (S.room !== 'A') { print('central: εκτός εμβέλειας (είναι στο γραφείο).', 'err'); bitSay('Το open-door μιλά μόνο με τον central του γραφείου. Εδώ δεν υπάρχει central: η door-b ανοίγει με την κάρτα του φύλακα, μέσα στον φάκελό της.'); return; }
-    printSeq([['Σύνδεση με central …', 'dim'], ['Εντολή συντήρησης: MAINT OPEN door-a', 'dim'], ['central → door-a: Η ΚΛΕΙΔΑΡΙΑ ΑΝΟΙΓΕΙ', 'ok']], 500, () => {
+    hack('central', 'κλειδί συντήρησης', 'MAINT OPEN door-a → Η ΚΛΕΙΔΑΡΙΑ ΑΝΟΙΓΕΙ', () => {
       F.doorA = 1; shakeUntil = performance.now() + 900; beep(70, .9, 'sawtooth', .08, -30); later(250, () => beep(55, .7, 'triangle', .1));
       print('ΜΠΑΜ! … ΚΡΑΚ! …', 'big');
       bitSay('Άκουσες; Η πόρτα άνοιξε και τα μπετά με τα σίδερα κατέρρευσαν! Ο δρόμος είναι ανοιχτός.');
@@ -967,7 +995,7 @@ const EXE = {
     if (S.fs.d.bot.d['shield.sys']) { print('ΑΠΟΡΡΙΦΘΗΚΕ: η ασπίδα (shield.sys) είναι ενεργή!', 'err'); SFX.err(); bitSay('Πρώτα πρέπει να πέσει η ασπίδα: ' + C('rm bot/shield.sys', 'del bot\\shield.sys')); return; }
     D.running = false;
     const stolen = D.stolen.slice();
-    printSeq([['nani: στέλνω νανούρισμα στον ΦΥΛΑΚΑ-01 …', 'dim'], ['♪ ♫ ♪ ♫ ♪', 'bit'], ['ΦΥΛΑΚΑΣ-01: ΥΠΝΟΣ … Ζζζ', 'ok']], 600, () => {
+    hack('ΦΥΛΑΚΑ-01', 'νανούρισμα', '♪ ♫ ♪ ♫ ♪  ΦΥΛΑΚΑΣ-01: ΥΠΝΟΣ … Ζζζ', () => {
       F.duel1 = 1; F.duelClean = !stolen.length;
       delete S.fs.d.bot; delete S.fs.d['nani' + ext()];
       DF.forEach(n => { const f = child(S.fs.d.safe, n)[1]; if (f) delete f.df; });
