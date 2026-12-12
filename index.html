@@ -81,6 +81,9 @@ table.cmds td.alt{color:#7f93a5;font-family:Consolas,monospace}
 .stars{font-size:clamp(40px,6vw,64px);color:#ffd23f;letter-spacing:8px}
 .stars i{color:#334;font-style:normal}
 .why{color:#9fb3c8;font-size:15px}
+#pinBox{display:flex;gap:12px;justify-content:center;margin:16px}
+#pinBox span{width:56px;height:70px;border:3px solid #39d0ff;border-radius:10px;font:bold 40px Consolas,monospace;display:flex;align-items:center;justify-content:center;color:#5dff9a;background:#06121c}
+#pinMsg{min-height:1.4em}
 </style>
 </head>
 <body>
@@ -110,6 +113,7 @@ table.cmds td.alt{color:#7f93a5;font-family:Consolas,monospace}
 </div>
 <div id="menu" class="screen hidden"><div class="panel" id="mPanel"><h1 id="mTitle"></h1><div class="sub" id="mSub"></div><div id="mExtra"></div><div class="opts" id="mOpts"></div><div class="mhelp" id="mHelp"></div></div></div>
 <div id="end" class="screen hidden"><div class="panel" id="endPanel"></div></div>
+<div id="pin" class="screen hidden"><div class="panel"><h1>door-a · ΚΩΔΙΚΟΣ</h1><div class="sub" id="pinMsg"></div><div id="pinBox"></div><div class="mhelp">0–9 ψηφία · Backspace σβήσιμο · Enter δοκιμή · Esc κλείσιμο</div></div></div>
 
 <script>
 'use strict';
@@ -208,13 +212,13 @@ const BOT_IMG = mk(BOT_ROWS, BOT_PAL), BOT_IMG_OFF = mk(BOT_ROWS, BOT_OFF), BIT_
 
 // ---------------- δωμάτια
 // # τοίχος  . πάτωμα  , καμένο  r μπάζα  B κιβώτιο  o πλάκα  S ρολό  D γραφείο  d πόρτα  < έξοδος
-// J πόρτα φρακαρισμένη από μπετά  V αεραγωγός ψηλά στον τοίχο (κιβώτιο από κάτω → σκαρφαλώνεις)
+// Z χρηματοκιβώτιο με σαρωτή αποτυπώματος (τα γυαλιά)  q κλειδωμένη πόρτα «ΙΔΙΩΤΙΚΟ» (για αργότερα)  J πόρτα φρακαρισμένη από μπετά  V αεραγωγός ψηλά στον τοίχο (κιβώτιο από κάτω → σκαρφαλώνεις)
 // k κάρτα  T server  t τερματικό  w φυτό  g γυαλιά-σπασμένα  x ρομπότ  P αρχή
 const ROOMS = {
   A: { name: 'Το καμένο εργαστήριο', solved: 'ventA', floor: ['#c9d1db', '#c1c9d4', '#aab4c1'], wall: ['#2b313c', '#5a6577', '#454f5f'], map: [
-    '####################',
+    '#################q##',
     '#r,.......#........#',
-    '#,....r...#..DDD...#',
+    '#,....r...#..DDDZ..#',
     '#.........#........#',
     '#...B.....J........#',
     '#.........#....g...#',
@@ -223,16 +227,16 @@ const ROOMS = {
     '#....,....#........#',
     '#.r.......#........#',
     '#P....,..r#........#',
-    '##############d#####'] },
-  B: { name: 'Διάδρομος ασφαλείας', plate: 'shutterB', floor: ['#cfd6c4', '#c7cfbb', '#aeb8a2'], wall: ['#2e3a2f', '#5d6e57', '#4a5945'], map: [
+    '#####d##############'] },
+  B: { name: 'Διάδρομος ασφαλείας', solved: 'keycard', ofis: 1, floor: ['#cfd6c4', '#c7cfbb', '#aeb8a2'], wall: ['#2e3a2f', '#5d6e57', '#4a5945'], map: [
     '####################',
-    '#k.#...............#',
-    '#..S.....B.........#',
-    '####.......o.......#',
+    '#k.D#..............#',
+    '#...BB.............#',
+    '#####..............#',
     '#......r...........#',
     '#..,...............#',
-    '#...B..............d',
-    '#.......o......TT..#',
+    '#..................d',
+    '#..............TT..#',
     '#..r...........TT..#',
     '#......g...........#',
     '<..................#',
@@ -252,8 +256,8 @@ const ROOMS = {
     '####################'] },
 };
 const LINKS = {
-  A: { '14,11': { to: 'B', x: 1, y: 10, dir: 'right', flag: 'bit' } },
-  B: { '0,10': { to: 'A', x: 14, y: 10, dir: 'up' }, '19,6': { to: 'C', x: 1, y: 6, dir: 'right', flag: 'doorB' } },
+  A: { '5,11': { to: 'B', x: 1, y: 10, dir: 'right', flag: 'bit' } },
+  B: { '0,10': { to: 'A', x: 5, y: 10, dir: 'up' }, '19,6': { to: 'C', x: 1, y: 6, dir: 'right', flag: 'doorB' } },
   C: { '0,6': { to: 'B', x: 18, y: 6, dir: 'left' }, '19,10': { to: 'END', flag: 'fake' } },
 };
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -297,8 +301,9 @@ const DATA = {
 const GEN = {
   readme: () => 'ΓΥΑΛΙΑ GLS-07 · πρωτότυπο\n\nΑν τα διαβάζεις εσύ, ' + S.name + ', τότε κάτι πήγε στραβά.\nΜέσα ζει ο βοηθός μου, ο Bit. Για να τον ξυπνήσεις,\nτρέξε το πρόγραμμα ' + C('bit.sh γράφοντας:  ./bit.sh', 'bit.bat γράφοντας:  bit.bat') + '\n\nΣε εμπιστεύομαι.\n— Δανάη',
   exe: n => n.x === 'bit' ? C('#!/bin/bash\n# ξυπνά τον βοηθό\nstart bit --voice friendly', '@echo off\nREM ξυπνά τον βοηθό\nstart bit /voice friendly')
+    : n.x === 'open' ? C('#!/bin/bash\n# Bit: λέει στην πόρτα «άνοιξε», χωρίς κωδικό\nsend --to door-a OPEN', '@echo off\nREM Bit: λέει στην πόρτα «άνοιξε», χωρίς κωδικό\nsend /to door-a OPEN')
     : C('#!/bin/bash\n# Bit: νανούρισμα για ρομπότ\nsend --to bot sleep', '@echo off\nREM Bit: νανούρισμα για ρομπότ\nsend /to bot sleep'),
-  lockA: () => 'ΠΟΡΤΑ door-a\nκατάσταση: ' + (F.bit ? 'ΑΝΟΙΧΤΗ (από τον Bit)' : 'ΚΛΕΙΔΩΜΕΝΗ'),
+  lockA: () => F.doorA ? 'ΠΟΡΤΑ door-a\nκατάσταση: ΑΝΟΙΧΤΗ' : 'ΠΟΡΤΑ door-a (γραφείο Δ. Αλεξίου)\nκατάσταση: ΚΛΕΙΔΩΜΕΝΗ\nκωδικός: ****  (κρυφός)\nπροσπάθειες: 3, μετά μπλοκάρει\nανοίγει με: κωδικό ή εντολή ΑΝΟΙΞΕ από πρόγραμμα',
   lockB: () => F.doorB ? 'ΠΟΡΤΑ door-b\nκατάσταση: ΑΝΟΙΧΤΗ' : 'ΠΟΡΤΑ door-b\nκατάσταση: ΚΛΕΙΔΩΜΕΝΗ\nάνοιγμα: όταν βρεθεί σε αυτόν τον φάκελο το αρχείο keycard.key\n(η κάρτα του φύλακα)',
 };
 const ext = () => S.os === 'win' ? '.bat' : '.sh';
@@ -593,6 +598,7 @@ const CMD = {
     const at = cwd.join('/').toLowerCase();
     if (at === 'net' && !F.cdNet && S.room === 'B') { F.cdNet = 1; bitSay('Αυτές είναι οι συσκευές κοντά μας. Η πόρτα λέγεται door-b. Μπες και σε αυτόν τον φάκελο.'); }
     if (at === 'net/door-b') F.cdDoor = 1;
+    if (at === 'net/door-a') F.cdDoorA = 1;
   },
   pwd() { print(shown(walk(cwd).names)); },
   cat(a) {
@@ -604,6 +610,7 @@ const CMD = {
       const nm = w.names[w.names.length - 1].toLowerCase();
       if (nm === 'readme.txt' && w.names.length === 1) F.readme = 1;
       if (nm === 'lock.cfg' && w.names.join('/').toLowerCase() === 'net/door-b/lock.cfg') F.lock = 1;
+      if (nm === 'lock.cfg' && w.names.join('/').toLowerCase() === 'net/door-a/lock.cfg') F.lockA = 1;
     }
   },
   cp(a) { copyMove(a, false); },
@@ -891,6 +898,19 @@ const EXE = {
       bitSay('Η τελευταία μου ανάμνηση: φωνές, καπνός, και η Δανάη να μου λέει «κρύψου στα γυαλιά».');
       bitSay('Θα σε βοηθήσω να τη βρούμε. Θα σου μαθαίνω εντολές και θα σου λέω τι να κάνουμε. Αν κολλήσεις, πάτα H (ή F1 εδώ μέσα).');
       bitSay('Έσωσα και τα αρχεία της στον φάκελο data. Τα κρατάμε σαν θησαυρό!');
+      bitSay('Το χρηματοκιβώτιο άνοιξε με το δικό σου αποτύπωμα; Η Δανάη σε είχε περάσει… αλλά γιατί, δεν το θυμάμαι. Η μνήμη μου έχει κενά.');
+      clue('truck', 1); clue('safe', 1);
+      bitSay('Ό,τι βρίσκουμε θα το κρατάω στο αρχείο clues.txt. Διάβασέ το όποτε θες.');
+      after();
+    });
+  },
+  open() {
+    if (F.doorA) { print('door-a: η πόρτα είναι ήδη ανοιχτή.', 'dim'); return; }
+    if (S.room !== 'A') { print('door-a: εκτός εμβέλειας (η πόρτα είναι στο γραφείο).', 'err'); return; }
+    printSeq([['Σύνδεση με door-a …', 'dim'], ['Εντολή: ΑΝΟΙΞΕ (χωρίς κωδικό)', 'dim'], ['door-a: Η ΚΛΕΙΔΑΡΙΑ ΑΝΟΙΓΕΙ', 'ok']], 500, () => {
+      F.doorA = 1; shakeUntil = performance.now() + 900; beep(70, .9, 'sawtooth', .08, -30); later(250, () => beep(55, .7, 'triangle', .1));
+      print('ΜΠΑΜ! … ΚΡΑΚ! …', 'big');
+      bitSay('Άκουσες; Η πόρτα άνοιξε και τα μπετά με τα σίδερα κατέρρευσαν! Ο δρόμος είναι ανοιχτός.');
       after();
     });
   },
@@ -915,6 +935,25 @@ function react() {
   if (db && !F.doorB && child(db, 'keycard.key')[1]) { F.doorB = 1; SFX.open(); print('ΠΟΡΤΑ door-b: ΑΝΟΙΧΤΗ', 'ok'); }
 }
 
+// ---------------- τα στοιχεία της ιστορίας: ο Bit τα κρατά στο clues.txt (για τα επόμενα κεφάλαια)
+const CLUES = {
+  truck: 'Η φωτιά δεν ήταν ατύχημα: ένα μαύρο φορτηγό με κόκκινο φίδι (ΟΦΙΣ) έφυγε βιαστικά εκείνο το βράδυ.',
+  safe: 'Το χρηματοκιβώτιο των γυαλιών άνοιξε με το αποτύπωμα {του|της} {name}. Η Δανάη το είχε περάσει. Γιατί;',
+  private: 'Γραφείο: κλειδωμένη πόρτα «ΙΔΙΩΤΙΚΟ ΕΡΓΑΣΤΗΡΙΟ». Τον κωδικό τον ξέρει μόνο η Δανάη.',
+  ofisbox: 'Διάδρομος: κιβώτιο της ΟΦΙΣ «ΕΞΑΡΤΗΜΑΤΑ · ΜΗΝ ΑΝΟΙΓΕΤΕ». Η Δανάη δεν παρήγγελνε ποτέ από την ΟΦΙΣ.',
+  guard: 'Φυλάκιο: ο φύλακας Στέλιος Μ. έγραψε ότι τον έστειλαν σπίτι νωρίς το βράδυ της φωτιάς. Ποιος;',
+  harbor: 'Logs: 10/12 22:06 φορτηγό της ΟΦΙΣ → ΛΙΜΑΝΙ, αποθήκη 7, φορτίο: Δ. ΑΛΕΞΙΟΥ.',
+};
+const found = () => Object.keys(CLUES).filter(k => F['c_' + k]);
+function clue(id, quiet) {
+  if (!F.bit || F['c_' + id]) return;
+  F['c_' + id] = 1;
+  const f = S.fs.d['clues.txt'] = S.fs.d['clues.txt'] || { t: 'ΣΤΟΙΧΕΙΑ · τα κρατά ο Bit' };
+  f.t += '\n' + found().length + '. ' + tx(CLUES[id]);
+  SFX.pick();
+  if (!quiet) bitSay('Το σημείωσα στο clues.txt.');
+}
+
 // ---------------- βοήθεια του Bit (3 βήματα)
 let hintLvl = 0;
 function hint() {
@@ -928,14 +967,17 @@ function hint() {
 }
 
 // ---------------- η ιστορία, βήμα-βήμα
+const STEPS_OPEN = () => F.doorA;
 const STEPS = [
   { goal: 'Βρες τρόπο να μπεις στο γραφείο της θείας Δανάης.', start() {
       say('hero', 'Η πόρτα του γραφείου είναι φρακαρισμένη από μπετά και σίδερα. Από εκεί δεν περνάω…');
       say('hero', 'Πρέπει να βρω άλλο τρόπο να μπω.'); },
     hints: () => ['Η πόρτα δεν ανοίγει. Ψάξε στον ίδιο τοίχο για άλλο πέρασμα.', 'Στον τοίχο, πιο κάτω, υπάρχει ένας αεραγωγός. Είναι ψηλά: χρειάζεσαι κάτι για να πατήσεις…', 'Σπρώξε το κιβώτιο ακριβώς κάτω από τον αεραγωγό (δίπλα στον τοίχο) και μετά περπάτα πάνω του, προς τον τοίχο. Αν κολλήσει: R.'],
     done: () => F.ventA },
-  { goal: 'Ψάξε το γραφείο της θείας.', start() { say('hero', 'Μπήκα! Ας ψάξω το γραφείο της.'); },
-    hints: () => ['Κάτι γυαλίζει πάνω στο γραφείο.', 'Στάσου ακριβώς κάτω από το γραφείο και κοίτα προς τα πάνω.', 'Πήγαινε κάτω από τη μέση του γραφείου, πάτα ↑ και μετά Enter.'],
+  { goal: 'Ψάξε το γραφείο της θείας.', start() {
+      say('hero', 'Μπήκα! Ωχ… Από αυτή την πλευρά δεν έχει τίποτα να πατήσω. Δεν μπορώ να γυρίσω από τον αεραγωγό.');
+      say('hero', 'Ας ψάξω το γραφείο της. Ίσως βρω κάτι που θα με βοηθήσει να βγω.'); },
+    hints: () => ['Δίπλα στο γραφείο υπάρχει ένα χρηματοκιβώτιο.', 'Έχει σαρωτή για δαχτυλικό αποτύπωμα. Δοκίμασε κι ας μην πιστεύεις ότι θα ανοίξει!', 'Στάσου κάτω από το χρηματοκιβώτιο (δεξιά από το γραφείο), πάτα ↑ και μετά Enter.'],
     done: () => F.glasses },
   { goal: 'Δες τι αρχεία έχουν τα γυαλιά.', start() {
       print('GLS-07 OS v0.9 · πρωτότυπο Δ. Αλεξίου', 'ok'); print('Μνήμη ............ OK\nΚάμερα ........... OK\nΒοηθός ........... ΔΕΝ ΤΡΕΧΕΙ', 'dim');
@@ -948,14 +990,29 @@ const STEPS = [
   { goal: 'Ξύπνα τον βοηθό.', start() { print('ΟΔΗΓΙΕΣ: Κάνε ό,τι λέει το readme.', 'sys'); },
     hints: () => ['Το readme λέει πώς ξυπνά ο βοηθός.', C('Στο Linux και στο Mac, για να τρέξεις πρόγραμμα του φακέλου, βάζεις ./ μπροστά στο όνομα.', 'Στα Windows ένα πρόγραμμα .bat τρέχει αν γράψεις το όνομά του.'), C('./bit.sh', 'bit.bat')],
     done: () => F.bit },
-  { goal: 'Πήγαινε στον διάδρομο (πόρτα στον κάτω τοίχο του γραφείου).', start() {
-      bitSay('Ξεκλείδωσα την πόρτα του γραφείου. Πάτα Esc για να κλείσεις τα γυαλιά και πάμε στον διάδρομο.');
+  { goal: 'Μπες με τα γυαλιά στον φάκελο της πόρτας του γραφείου.', start() {
+      bitSay('Ένα πρόβλημα όμως: είμαστε κλεισμένοι εδώ μέσα! Η πόρτα ζητά κωδικό και δεν τον ξέρουμε.');
+      bitSay('Την πόρτα την ελέγχει ένας μικρός υπολογιστής, ο door-a. Τα γυαλιά βλέπουν τις συσκευές γύρω μας στον φάκελο net. Μπες στον φάκελο της πόρτας!'); },
+    hints: () => ['Οι συσκευές κοντά μας είναι στον φάκελο net.', 'Με την cd (change directory = άλλαξε φάκελο) μπαίνεις σε φάκελο: πρώτα cd net, μετά cd door-a. Ή μονομιάς.', C('cd net/door-a', 'cd net\\door-a')],
+    done: () => F.cdDoorA },
+  { goal: 'Δες πώς δουλεύει η κλειδαριά.', start() { bitSay('Μπήκες στον φάκελο της πόρτας! Δες τι έχει μέσα και διάβασε τις ρυθμίσεις της.'); },
+    hints: () => ['Δες τα αρχεία της πόρτας και διάβασε τις ρυθμίσεις της.', C('ls για να δεις, cat για να διαβάσεις.', 'dir για να δεις, type για να διαβάσεις.'), C('ls  και μετά  cat lock.cfg', 'dir  και μετά  type lock.cfg')],
+    done: () => F.lockA },
+  { goal: 'Τρέξε το πρόγραμμα του Bit που ανοίγει την πόρτα.', start() {
+      S.fs.d['open-door' + ext()] = { x: 'open', gen: 'exe' };
+      bitSay('Ο κωδικός είναι κρυφός, και μετά από 3 λάθη η κλειδαριά μπλοκάρει. Αλλά λέει και κάτι άλλο: ανοίγει και με εντολή από πρόγραμμα!');
+      bitSay('Σου έγραψα ένα τέτοιο πρόγραμμα, το open-door. Λέει στον υπολογιστή της πόρτας «άνοιξε», χωρίς να ρωτήσει κωδικό. Το έβαλα στον αρχικό φάκελο.');
+      bitSay(C('Γύρνα εκεί (cd .. δύο φορές, ή cd ~ μονομιάς) και τρέξ’ το.', 'Γύρνα εκεί (cd .. δύο φορές, ή cd \\ μονομιάς) και τρέξ’ το.')); },
+    hints: () => ['Το πρόγραμμα open-door είναι στον αρχικό φάκελο, όχι στον φάκελο της πόρτας.', C('Με cd .. ανεβαίνεις έναν φάκελο· με cd ~ πας κατευθείαν στον αρχικό. Τα προγράμματα τρέχουν με ./ μπροστά.', 'Με cd .. ανεβαίνεις έναν φάκελο· με cd \\ πας κατευθείαν στον αρχικό. Τα .bat τρέχουν με το όνομά τους.'), C('cd ~   και μετά   ./open-door.sh', 'cd \\   και μετά   open-door.bat')],
+    done: STEPS_OPEN },
+  { goal: 'Βγες από το γραφείο και πήγαινε στον διάδρομο.', start() {
+      bitSay('Κλείσε τα γυαλιά (Esc). Η πόρτα για τον διάδρομο είναι στον κάτω τοίχο της εισόδου: την ξεκλείδωσα κι αυτή.');
       bitSay('Τα γυαλιά τα ανοίγεις ξανά όποτε θες με το G.'); },
-    hints: () => ['Η πόρτα είναι στον κάτω τοίχο του γραφείου.', 'Κλείσε τα γυαλιά με Esc και περπάτα με τα βελάκια.', 'Πήγαινε στην πόρτα κάτω, στη μέση του γραφείου, και περπάτα μέσα της.'],
+    hints: () => ['Η πόρτα για τον διάδρομο είναι στον κάτω τοίχο της εισόδου, εκεί απ’ όπου μπήκες.', 'Κλείσε τα γυαλιά με Esc, βγες από το γραφείο και περπάτα με τα βελάκια.', 'Βγες από την πόρτα που άνοιξε, πήγαινε κάτω αριστερά και περπάτα μέσα στην πόρτα του κάτω τοίχου.'],
     done: () => S.room === 'B' },
   { goal: 'Μπες με τα γυαλιά στον φάκελο της πόρτας.', start() {
       bitSay('Βλέπεις την πόρτα δεξιά; Είναι ηλεκτρονική και κλειδωμένη.');
-      bitSay('Τα γυαλιά βλέπουν τις συσκευές γύρω μας: είναι στον φάκελο net. Άνοιξε τα γυαλιά (G) και μπες στον φάκελο της πόρτας.'); },
+      bitSay('Όπως στο γραφείο: άνοιξε τα γυαλιά (G) και μπες στον φάκελο αυτής της πόρτας, μέσα στο net.'); },
     hints: () => ['Οι συσκευές κοντά μας είναι στον φάκελο net.', 'Με την cd (change directory = άλλαξε φάκελο) μπαίνεις σε φάκελο. Πρώτα cd net, μετά cd door-b. Ή μονομιάς. Με cd .. γυρίζεις πίσω.', C('cd net/door-b', 'cd net\\door-b')],
     done: () => F.cdDoor },
   { goal: 'Μάθε πώς ανοίγει η πόρτα.', start() { bitSay('Μπήκες στον φάκελο της πόρτας! Δες τι έχει μέσα και διάβασε τις ρυθμίσεις της.'); },
@@ -963,8 +1020,9 @@ const STEPS = [
     done: () => F.lock },
   { goal: 'Βρες την κάρτα του φύλακα.', start() {
       bitSay('Η πόρτα ανοίγει μόνο αν βρει μέσα στον φάκελό της το αρχείο keycard.key: την κάρτα του φύλακα.');
-      bitSay('Είδα μια αποθήκη πάνω αριστερά, με ρολό. Ίσως είναι εκεί! Κλείσε τα γυαλιά (Esc) και ψάξε.'); },
-    hints: () => ['Η αποθήκη πάνω αριστερά έχει ρολό με δύο πλάκες.', 'Χρειάζονται δύο κιβώτια, ένα σε κάθε κίτρινη πλάκα.', 'Σπρώξε το πάνω κιβώτιο δεξιά και μετά κάτω· το κάτω κιβώτιο δεξιά και μετά κάτω. Αν κολλήσει: R.'],
+      bitSay('Θα είναι στο φυλάκιό του, πάνω αριστερά. Όμως με τη φωτιά έπεσαν τα ράφια, και τα κιβώτια έκλεισαν την πόρτα του φυλακίου.');
+      bitSay('Κλείσε τα γυαλιά (Esc) και άνοιξε δρόμο.'); },
+    hints: () => ['Τα κιβώτια που έπεσαν κλείνουν την πόρτα του φυλακίου, πάνω αριστερά. Πρέπει να τα παραμερίσεις.', 'Τα κιβώτια μόνο σπρώχνονται, δεν τραβιούνται. Σκέψου προς τα πού να πάει το καθένα, για να μη σου κλείσει τον δρόμο.', 'Σπρώξε το δεξί κιβώτιο προς τα πάνω (στάσου από κάτω του). Μετά σπρώξε το κιβώτιο της πόρτας αριστερά, μέσα στο φυλάκιο, ως τον τοίχο. Αν κολλήσει: R.'],
     done: () => F.keycard },
   { goal: 'Βάλε την κάρτα στον φάκελο της πόρτας.', start() {
       bitSay('Τα γυαλιά σκάναραν την κάρτα: τώρα είναι αρχείο, το keycard.key, στον φάκελο items.');
@@ -993,7 +1051,7 @@ const STEPS = [
     done: () => F.fake },
   { goal: 'Βγες από την έξοδο κάτω δεξιά.', start() {
       bitSay('Χαχα! Θα ψάχνουν στο βουνό!');
-      bitSay('Στάσου… Κοίτα αυτή τη γραμμή του log:  ' + CLUE);
+      bitSay('Στάσου… Κοίτα αυτή τη γραμμή του log:  ' + CLUE); clue('harbor', 1);
       bitSay('Στις 10/12, στις 22:06, ένα φορτηγό της ΟΦΙΣ πήγε στο ΛΙΜΑΝΙ, στην αποθήκη 7. Και φορτίο: Δ. ΑΛΕΞΙΟΥ. Η Δανάη ζει! Εκεί την πήγαν!');
       bitSay('Ξεκλείδωσα την έξοδο, κάτω δεξιά. Πάμε στο λιμάνι!'); },
     hints: () => ['Η έξοδος είναι στον δεξιό τοίχο, κάτω.', 'Κλείσε τα γυαλιά (Esc) και περπάτα ως εκεί.', 'Πήγαινε στην κάτω δεξιά γωνία και περπάτα δεξιά.'],
@@ -1025,11 +1083,45 @@ function passable(x, y) {
   const c = tile(x, y);
   if ('.,ogPBxk<'.includes(c)) return !botAt(x, y);
   if (c === 'S') return !!F[ROOMS[S.room].plate];
+  if (c === 'J') return !!F.doorA;
   if (c === 'd') { const L = LINKS[S.room][x + ',' + y]; return !L.flag || !!F[L.flag]; }
   return false;
 }
 const crateFree = (x, y) => '.,ogPBx'.includes(tile(x, y)) && crateAt(x, y) < 0 && !botAt(x, y);
-const busy = () => !!(MENU || dcur || termOpen || mv || fadeBusy || screen !== 'game');
+const busy = () => !!(MENU || PIN || dcur || termOpen || mv || fadeBusy || screen !== 'game');
+// ---------------- κλειδαριά με κωδικό (door-a, από μέσα)
+let PIN = null, shakeUntil = 0;
+function openPin() {
+  if (busy() || F.doorA) return;
+  PIN = { code: '', tries: 0, msg: 'Γράψε τον κωδικό (4 ψηφία)' };
+  $('pin').classList.remove('hidden'); renderPin(); beep(1200, .05);
+}
+function renderPin() {
+  $('pinBox').innerHTML = [0, 1, 2, 3].map(i => '<span>' + (PIN.code[i] || '') + '</span>').join('');
+  $('pinMsg').textContent = PIN.msg;
+}
+function closePin(after) { PIN = null; $('pin').classList.add('hidden'); if (after) after(); }
+function pinKey(e) {
+  e.preventDefault();
+  const dg = /^[0-9]$/.test(e.key) ? e.key : (/^(Digit|Numpad)([0-9])$/.exec(e.code) || [])[2];
+  if (PIN.locked) return;
+  if (dg && PIN.code.length < 4) { PIN.code += dg; SFX.key(); }
+  else if (e.key === 'Backspace') PIN.code = PIN.code.slice(0, -1);
+  else if (e.key === 'Enter') {
+    if (PIN.code.length < 4) PIN.msg = 'Θέλει 4 ψηφία.';
+    else {
+      PIN.tries++; PIN.code = ''; SFX.err();
+      PIN.msg = 'ΛΑΘΟΣ ΚΩΔΙΚΟΣ  (προσπάθεια ' + PIN.tries + ' από 3)';
+      if (PIN.tries >= 3) { PIN.locked = true; PIN.msg = 'ΜΠΛΟΚΑΡΙΣΤΗΚΕ: πολλές λάθος προσπάθειες.'; later(1300, () => closePin(pinAdvice)); }
+    }
+  } else if (e.key === 'Escape') return closePin(pinAdvice);
+  renderPin();
+}
+function pinAdvice() {
+  if (!F.bit) say('hero', 'Δεν ξέρω τον κωδικό… Πρέπει να βρω άλλο τρόπο να βγω.');
+  else if (S.step >= STEPS.findIndex(s => s.done === STEPS_OPEN)) bitSay('Μη μαντεύεις κωδικούς: μετά από 3 λάθη η κλειδαριά μπλοκάρει. Τρέξε το open-door που σου έφτιαξα!');
+  else bitSay('Μη μαντεύεις κωδικούς. Ας δούμε τον υπολογιστή της πόρτας με τα γυαλιά (G).');
+}
 function tryMove(dir) {
   if (busy()) return;
   S.dir = dir;
@@ -1040,7 +1132,7 @@ function tryMove(dir) {
     const c = roomState(S.room).crates[ci];
     crateMv = { i: ci, fx: c[0], fy: c[1], t: 0 };
     c[0] += dx; c[1] += dy; SFX.push();
-  } else if (!passable(nx, ny)) return;
+  } else if (!passable(nx, ny)) { if (tile(nx, ny) === 'J' && S.px > nx) openPin(); return; }
   mv = { fx: S.px, fy: S.py, t: 0 };
   S.px = nx; S.py = ny;
 }
@@ -1097,14 +1189,26 @@ function facing() { const [dx, dy] = DIRS[S.dir]; return [S.px + dx, S.py + dy];
 function interact() {
   if (busy()) return;
   const [x, y] = facing(), c = tile(x, y);
-  if (c === 'D' && S.room === 'A' && x === 14 && !F.glasses) {
-    say('hero', 'Τα γυαλιά της θείας! Τα πειραματικά, που έφτιαχνε τόσους μήνες…');
+  if (c === 'Z' && !F.glasses) {
+    say('nar', 'Ένα χρηματοκιβώτιο. Η ετικέτα γράφει: «ΠΡΩΤΟΤΥΠΟ GLS-07 · ΔΟΚΙΜΕΣ BETA». Έχει σαρωτή για δαχτυλικό αποτύπωμα.');
+    say('hero', 'Με το δικό μου δάχτυλο σίγουρα δεν ανοίγει… Ας δοκιμάσω πάντως.', () => { beep(900, .08); later(250, () => beep(900, .08)); later(600, () => SFX.ok()); });
+    say('nar', 'ΜΠΙΠ… ΜΠΙΠ… «ΑΠΟΤΥΠΩΜΑ ΑΝΑΓΝΩΡΙΣΤΗΚΕ: {name}». Η πόρτα του χρηματοκιβωτίου ανοίγει!', () => { F.safe = 1; });
+    say('hero', 'Τι;! Γιατί η θεία είχε περάσει το δικό μου αποτύπωμα;… Μέσα είναι τα γυαλιά της, τα πειραματικά!');
     say('hero', 'Ας τα φορέσω.');
     say('nar', 'Μόλις τα φοράς, ένα γαλάζιο φως ανάβει μπροστά στα μάτια σου.', () => { F.glasses = 1; SFX.ok(); openTerm(true); progress(); });
     return;
   }
   if (botAt(x, y)) return say('hero', F.duel1 ? 'Ο ΦΥΛΑΚΑΣ-01 κοιμάται. Ζζζ…' : '…');
   if (crateAt(x, y) >= 0 && tile(x + x - S.px, y + y - S.py) === 'V') return climbVent();
+  if (c === 'J' && !F.doorA && S.px > x) return openPin();
+  const ci = crateAt(x, y);
+  if (ci >= 0) return ROOMS[S.room].ofis === ci ? (say('hero', 'Ένα κιβώτιο με το κόκκινο φίδι! Η ετικέτα γράφει: «ΟΦΙΣ · ΕΞΑΡΤΗΜΑΤΑ · ΜΗΝ ΑΝΟΙΓΕΤΕ».'), bitSay('Η Δανάη δεν παρήγγελνε ποτέ από την ΟΦΙΣ… Τι γύρευε αυτό εδώ;', () => clue('ofisbox')))
+    : say('hero', 'Ένα κιβώτιο που έπεσε από τα ράφια.');
+  if (c === 'D' && S.room === 'B') return (say('nar', 'Το τετράδιο του φύλακα: «Στέλιος Μ., βάρδια νύχτας. 10/12: Μου είπαν να φύγω νωρίς απόψε. Ποιος το αποφάσισε; Πάντως όχι η κυρία Δανάη…»'),
+    bitSay('Κάποιος ήθελε το κτίριο άδειο εκείνο το βράδυ.', () => clue('guard')));
+  if (c === 'V' && S.px > x) return say('hero', 'Από αυτή την πλευρά δεν έχω τίποτα να πατήσω. Δεν φτάνω τον αεραγωγό.');
+  if (c === 'q') return F.bit ? bitSay('«ΙΔΙΩΤΙΚΟ ΕΡΓΑΣΤΗΡΙΟ». Ο κωδικός της δεν είναι γραμμένος σε κανένα αρχείο… Μόνο η Δανάη τον ξέρει. Θα γυρίσουμε εδώ μαζί της.', () => clue('private'))
+    : say('hero', 'Μια πόρτα με ταμπέλα «ΙΔΙΩΤΙΚΟ ΕΡΓΑΣΤΗΡΙΟ». Κλειδωμένη, χωρίς καν πληκτρολόγιο.');
   const L = c === 'd' && LINKS[S.room][x + ',' + y];
   if (L && L.flag && !F[L.flag]) return bitSay({ bit: 'Ηλεκτρονική κλειδαριά. Χωρίς ρεύμα, δεν ανοίγει…', doorB: 'Κλειδωμένη. Άνοιξε τα γυαλιά (G) και ψάξε στον φάκελο net.', fake: 'Η έξοδος κλειδώνει από τον server.' }[L.flag]);
   const msg = { r: 'Μπάζα από τη φωτιά.', w: 'Ένα φυτό. Μισοκαμένο, το καημένο.', D: 'Χαρτιά, μισοκαμένα. Τίποτα χρήσιμο.', T: 'Ένας server. Ζεστός ακόμα: δουλεύει!', g: 'Σπασμένα τζάμια. Προσοχή!',
@@ -1146,12 +1250,18 @@ function drawTile(c, x, y, now) {
     case 'r': R('#7a5230', X + 1, Y + 3, 10, 2); R('#6e6a66', X + 2, Y + 7, 6, 6); R('#8a847d', X + 7, Y + 4, 7, 7); R('#5a5652', X + 5, Y + 10, 9, 5); R('#a59e96', X + 8, Y + 5, 3, 2); break;
     case 'g': R('#e8f4ff', X + 3, Y + 4, 2, 1); R('#bfe3ff', X + 9, Y + 6, 3, 1); R('#e8f4ff', X + 6, Y + 11, 1, 2); R('#bfe3ff', X + 11, Y + 10, 2, 1); break;
     case 'o': { const on = crateAt(x, y) >= 0; R('#d4a017', X + 1, Y + 1, 14, 14); R(on ? '#3ccf6e' : '#8d98a6', X + 3, Y + 3, 10, 10); break; }
-    case 'J': R('#3a3f48', X, Y, 16, 16); R('#7d7a75', X, Y + 2, 9, 7); R('#9a958e', X + 6, Y + 7, 10, 8); R('#6a665f', X + 1, Y + 10, 7, 6);
-      R('#b5602f', X + 2, Y + 1, 1, 14); R('#b5602f', X + 12, Y, 1, 12); R('#9c4f24', X, Y + 5, 16, 1); R('#9c4f24', X + 4, Y + 12, 11, 1); R('#c9c3ba', X + 8, Y + 8, 3, 2); break;
+    case 'Z': R('#4a5260', X + 2, Y + 1, 12, 14); R('#6b7585', X + 3, Y + 2, 10, 12); R('#2b313c', X + 3, Y + 13, 10, 2);
+      if (F.safe) { R('#14171d', X + 4, Y + 3, 8, 9); R('#8d99ae', X + 11, Y + 3, 3, 9); }
+      else { R('#2b313c', X + 5, Y + 4, 6, 6); R(((now / 350) | 0) % 2 ? '#39d0ff' : '#1b6f8a', X + 6, Y + 5, 4, 4); R('#c9a14a', X + 11, Y + 8, 2, 2); } break;
+    case 'q': R(ROOMS[S.room].wall[0], X, Y, 16, 16); R('#3b2a4a', X + 1, Y + 1, 14, 15); R('#5b3f73', X + 3, Y + 3, 10, 12); R(((now / 500) | 0) % 2 ? '#c084fc' : '#6b21a8', X + 7, Y + 7, 2, 2); break;
+    case 'J': if (F.doorA) { R('#8a847d', X + 1, Y + 2, 3, 2); R('#6e6a66', X + 11, Y + 11, 4, 3); R('#b5602f', X + 3, Y + 12, 6, 1); R('#9a958e', X + 9, Y + 3, 2, 2); R('#5a6577', X, Y, 16, 1); R('#5a6577', X, Y + 15, 16, 1); break; }
+      R('#3a3f48', X, Y, 16, 16); R('#7d7a75', X, Y + 2, 9, 7); R('#9a958e', X + 6, Y + 7, 10, 8); R('#6a665f', X + 1, Y + 10, 7, 6);
+      R('#b5602f', X + 2, Y + 1, 1, 14); R('#b5602f', X + 12, Y, 1, 12); R('#9c4f24', X, Y + 5, 16, 1); R('#9c4f24', X + 4, Y + 12, 11, 1); R('#c9c3ba', X + 8, Y + 8, 3, 2);
+      R('#111', X + 12, Y + 4, 4, 7); R(((now / 600) | 0) % 2 ? '#2ecc71' : '#0a5', X + 13, Y + 5, 2, 1); R('#777', X + 13, Y + 7, 2, 3); break;
     case 'S': if (F[ROOMS[S.room].plate]) { R('#8a94a3', X, Y + 1, 16, 1); R('#8a94a3', X, Y + 14, 16, 1); }
       else { R('#7d8796', X, Y, 16, 16); for (let i = 1; i < 16; i += 3) R('#5f6978', X, Y + i, 16, 1); R('#ff4d4d', X + 7, Y + 7, 2, 2); } break;
     case 'D': R('#5c3a1a', X + 1, Y + 12, 2, 4); R('#5c3a1a', X + 13, Y + 12, 2, 4); R('#8b5a2b', X, Y + 3, 16, 10); R('#a8743f', X, Y + 3, 16, 3);
-      if (S.room === 'A' && x === 14 && !F.glasses) { const g = '#39d0ff'; R(g, X + 3, Y + 6, 4, 3); R(g, X + 9, Y + 6, 4, 3); R(g, X + 7, Y + 7, 2, 1); R('#0b2a3a', X + 4, Y + 7, 2, 1); R('#0b2a3a', X + 10, Y + 7, 2, 1); if ((now / 400 | 0) % 3 === 0) R('#fff', X + 4, Y + 6, 1, 1); }
+      if (false) { const g = '#39d0ff'; R(g, X + 3, Y + 6, 4, 3); R(g, X + 9, Y + 6, 4, 3); R(g, X + 7, Y + 7, 2, 1); R('#0b2a3a', X + 4, Y + 7, 2, 1); R('#0b2a3a', X + 10, Y + 7, 2, 1); if ((now / 400 | 0) % 3 === 0) R('#fff', X + 4, Y + 6, 1, 1); }
       else if (x % 2) { R('#f1f1e6', X + 3, Y + 6, 5, 4); R('#3d3d3d', X + 9, Y + 4, 5, 5); } else { R('#e8e1cc', X + 6, Y + 5, 6, 5); R('#2b2b2b', X + 7, Y + 7, 3, 1); } break;
     case 'w': R('#9c5a3c', X + 5, Y + 10, 6, 5); R('#6b7a3a', X + 3, Y + 4, 4, 6); R('#7d6a3a', X + 8, Y + 2, 5, 8); R('#55602e', X + 6, Y + 6, 4, 4); break;
     case 'T': R('#14171d', X + 1, Y, 14, 16); R('#232831', X + 2, Y + 1, 12, 14);
@@ -1174,6 +1284,7 @@ function drawRoom(now) {
     const on = tile(c[0], c[1]) === 'o';
     R('#0005', X + 2, Y + 13, 13, 3); R('#6a431d', X + 1, Y + 1, 14, 14); R(on ? '#c9a14a' : '#b07a3f', X + 2, Y + 2, 12, 12);
     R('#8f5f2e', X + 2, Y + 7, 12, 2); R('#8f5f2e', X + 7, Y + 2, 2, 12); if (on) R('#3ccf6e', X + 6, Y + 6, 4, 4);
+    if (ROOMS[S.room].ofis === i) { const s = '#e63946'; R('#1a1c2c', X + 4, Y + 4, 8, 8); R(s, X + 5, Y + 5, 5, 1); R(s, X + 5, Y + 5, 1, 3); R(s, X + 5, Y + 7, 5, 1); R(s, X + 9, Y + 7, 1, 3); R(s, X + 5, Y + 9, 5, 1); }
   });
   if (S.room === 'C') {
     const b = F.duel1 ? 0 : Math.round(Math.sin(now / 300));
@@ -1218,7 +1329,10 @@ function drawScene(n, now) {
 }
 function draw(now) {
   ctx.imageSmoothingEnabled = false;
+  const sh = shakeUntil > now;
+  if (sh) { ctx.save(); ctx.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2)); }
   if (screen === 'game' && S) drawRoom(now); else drawScene(SCENE, now);
+  if (sh) ctx.restore();
 }
 
 // ---------------- βρόχος
@@ -1315,6 +1429,7 @@ function endChapter() {
   $('endPanel').innerHTML = '<h1>Τέλος κεφαλαίου 1</h1><div class="sub">Η Δανάη ζει! Την πήγαν στο λιμάνι, στην αποθήκη 7.</div>' +
     '<div class="stars">' + stars.map(s => s ? '★' : '<i>★</i>').join('') + '</div>' +
     '<div class="why">★ τέλος κεφαλαίου · ★ μονομαχία χωρίς χαμένα αρχεία · ★ καθαρά logs χωρίς λάθος σβήσιμο</div>' +
+    '<div class="sub">Στοιχεία που βρήκες: ' + found().length + ' από ' + Object.keys(CLUES).length + (found().length < Object.keys(CLUES).length ? ' · τα υπόλοιπα κρύβονται στα δωμάτια (Enter σε ό,τι βλέπεις)' : ' · όλα!') + '</div>' +
     '<table class="cmds"><tr><th>Τι κάνω</th><th>' + (me === 2 ? 'Windows' : 'Linux / Mac') + '</th><th>' + (me === 2 ? 'Linux / Mac' : 'Windows') + '</th></tr>' +
     rows.map(r => '<tr><td>' + r[0] + '</td><td class="me">' + esc(r[me]) + '</td><td class="alt">' + esc(r[3 - me]) + '</td></tr>').join('') + '</table>' +
     '<div class="sub">Κεφάλαιο 2: Το λιμάνι · σύντομα</div><div class="mhelp">Enter: αρχική οθόνη</div>';
@@ -1327,6 +1442,7 @@ const KEYDIR = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight
 addEventListener('keydown', e => {
   if (e.ctrlKey && e.altKey) return;
   if (MENU) return menuKey(e);
+  if (PIN) return pinKey(e);
   if (dcur) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); advanceDlg(); }
     else if (e.key === 'Escape' && screen === 'cut') { e.preventDefault(); startGame(); }
@@ -1436,6 +1552,7 @@ const game = window.game = (function () {
       dialog: dcur && { who: dcur.who, text: dcur.text, more: dq.length },
       editor: ED && { name: ED.name, cur: ED.cur, line: ED.lines[ED.cur], lines: ED.lines.length, msg: $('edMsg').textContent },
       duel: D && { node: NODES[D.node], prog: +D.prog.toFixed(2), stolen: D.stolen, wait: D.wait, over: D.over },
+      pin: PIN && { code: PIN.code, tries: PIN.tries, msg: PIN.msg },
       menu: MENU && { title: MENU.title, sel: MENU.sel, items: MENU.items.map(i => i.label()) } };
   }
   function map() {  // το δωμάτιο σε κείμενο: @ ήρωας, B κιβώτιο, X ρομπότ
@@ -1449,7 +1566,7 @@ const game = window.game = (function () {
   }
   function duelTime(ms) { for (let t = 0; t < ms && D && D.running; t += 250) duelTick(250); duelUI(); return state().duel; }
   function start(o = {}) {
-    closeMenu(); termOpen = false; ED = null; D = null; tBusy = false; fadeBusy = false; mv = null; queued = null;
+    closeMenu(); termOpen = false; ED = null; D = null; PIN = null; $('pin').classList.add('hidden'); tBusy = false; fadeBusy = false; mv = null; queued = null;
     ['term', 'duel', 'editor', 'end', 'menu'].forEach(id => $(id).classList.add('hidden')); $('fade').style.opacity = 0;
     newGame(o.hero || 'boy', o.name || 'Τεστ', o.os || 'nix', o.calm !== false);
     dq.length = 0; dcur = null; startGame(); return state();
@@ -1458,15 +1575,19 @@ const game = window.game = (function () {
   const WALK = [
     ['κιβώτιο κάτω από τον αεραγωγό', async () => { await goto(3, 4); await walk('RRRRR'); await goto(9, 3); await walk('DDD'); await goto(8, 7); await walk('R'); await dialog(); await idle(); },
       () => F.ventA && S.px === 11 && S.py === 7],
-    ['τα γυαλιά', async () => { await goto(14, 3); await walk('U'); fire('Enter'); await dialog(); }, () => F.glasses && termOpen],
+    ['χρηματοκιβώτιο με αποτύπωμα, τα γυαλιά', async () => { await goto(16, 3); await walk('U'); fire('Enter'); await dialog(); }, () => F.safe && F.glasses && termOpen],
     ['ls', () => type(T('ls', 'dir')), () => F.ls1],
     ['readme', () => type(T('cat readme.txt', 'type readme.txt')), () => F.readme],
     ['ξυπνά ο Bit', () => type(T('./bit.sh', 'bit.bat')), () => F.bit],
-    ['στον διάδρομο', async () => { fire('Escape'); await dialog(); await goto(14, 11); await idle(); }, () => S.room === 'B'],
+    ['cd στην πόρτα του γραφείου', () => type(T('cd net/door-a', 'cd net\\door-a')), () => F.cdDoorA],
+    ['lock.cfg του γραφείου', async () => { await type(T('ls', 'dir')); await type(T('cat lock.cfg', 'type lock.cfg')); }, () => F.lockA],
+    ['open-door: καταρρέουν τα μπετά', async () => { await type(T('cd ~', 'cd \\')); await type(T('./open-door.sh', 'open-door.bat')); }, () => F.doorA && passable(10, 4)],
+    ['πόρτα «ΙΔΙΩΤΙΚΟ»: στοιχείο', async () => { fire('Escape'); await dialog(); await goto(17, 1); await walk('U'); fire('Enter'); await dialog(); }, () => F.c_private && F.c_safe && F.c_truck],
+    ['στον διάδρομο', async () => { await goto(5, 11); await idle(); }, () => S.room === 'B'],
     ['cd στην πόρτα', async () => { await dialog(); fire('g'); await type(T('cd net/door-b', 'cd net\\door-b')); }, () => F.cdDoor],
     ['lock.cfg', async () => { await type(T('ls', 'dir')); await type(T('cat lock.cfg', 'type lock.cfg')); }, () => F.lock],
-    ['δύο κιβώτια, η κάρτα', async () => { fire('Escape'); await dialog(); await goto(8, 2); await walk('RR'); await goto(11, 1); await walk('D'); await goto(3, 6); await walk('RRRR'); await goto(8, 5); await walk('D'); await goto(1, 1); await dialog(); },
-      () => F.shutterB && F.keycard],
+    ['κιβώτια από την πόρτα του φυλακίου, η κάρτα', async () => { fire('Escape'); await dialog(); await goto(5, 3); await walk('ULLL'); await walk('UL'); await dialog(); }, () => F.keycard],
+    ['στοιχεία: τετράδιο φύλακα, κιβώτιο ΟΦΙΣ', async () => { await goto(2, 1); await walk('R'); fire('Enter'); await dialog(); await goto(5, 2); await walk('U'); fire('Enter'); await dialog(); }, () => F.c_guard && F.c_ofisbox],
     ['cp κάρτα', async () => { fire('g'); await type(T('cp items/keycard.key net/door-b', 'copy items\\keycard.key net\\door-b')); }, () => F.doorB],
     ['αίθουσα server', async () => { fire('Escape'); await dialog(); await goto(19, 6); await idle(); await dialog(); }, () => S.room === 'C' && D && D.wait],
     ['μονομαχία', async () => { fire('Enter'); await type(T('mv data/* safe', 'move data\\* safe')); await type(T('rm bot/shield.sys', 'del bot\\shield.sys')); await type(T('./nani.sh', 'nani.bat')); },
@@ -1474,7 +1595,7 @@ const game = window.game = (function () {
     ['καθαρά logs', async () => { await type(T('cd net/server', 'cd net\\server')); await type(T('grep GLS-07 access.log', 'findstr GLS-07 access.log')); await type(T('nano access.log', 'notepad access.log')); deleteLines('GLS-07'); fire('ctrl+s'); fire('Escape'); await idle(); },
       () => F.logsClean && !F.logMistake],
     ['ψεύτικο ίχνος', () => type('echo GLS-07 vouno >> access.log'), () => F.fake],
-    ['έξοδος', async () => { fire('Escape'); await dialog(); await goto(19, 10); await idle(); }, () => screen === 'end'],
+    ['έξοδος, όλα τα στοιχεία', async () => { fire('Escape'); await dialog(); await goto(19, 10); await idle(); }, () => screen === 'end' && found().length === Object.keys(CLUES).length],
   ];
   const names = () => WALK.map((w, i) => i + ' ' + w[0]).join('\n');
   const fmt = e => '      ' + String(e[0]).padStart(7) + 'ms  ' + e[1].padEnd(5) + ' ' + e[2].replace(/\n/g, ' ⏎ ');
@@ -1493,7 +1614,7 @@ const game = window.game = (function () {
   async function extras(log) {  // λάθη που πρέπει να «πιάνει» το παιχνίδι
     let e0 = EV.length, t0 = performance.now();
     const check = (c, m) => { log.push((c ? '✔ ' : '✖ ') + m + '  (' + Math.round(performance.now() - t0) + ' ms)'); if (verbose || !c) log.push(events(e0)); e0 = EV.length; t0 = performance.now(); if (!c) throw Object.assign(new Error(m), { log }); };
-    start({ os: 'nix' }); await solve(11, []); e0 = EV.length; t0 = performance.now();
+    start({ os: 'nix' }); await solve(WALK.findIndex(w => w[0] === 'αίθουσα server') + 1, []); e0 = EV.length; t0 = performance.now();
     fire('Enter'); duelTime(200000);
     check(D && /ΕΝΤΟΠΙΣΕ|ΑΡΧΕΙΑ/.test(D.over || ''), 'ήττα στη μονομαχία όταν τελειώνει ο χρόνος');
     fire('Enter'); check(D && D.wait && D.node === 0 && DF.every(n => inDir('data', n)), 'Enter: η μονομαχία ξεκινά από την αρχή');
@@ -1505,6 +1626,11 @@ const game = window.game = (function () {
     await type('nano access.log'); fire('Delete'); fire('ctrl+s'); check(F.logMistake && ED.lines.length === LOG.length, 'σβήσιμο ξένης γραμμής: επαναφέρεται');
     fire('Escape'); await idle();
     check(/δεν βρέθηκε/.test(await type('lss')) && /Μήπως εννοείς: ls/.test(tail(2)), 'λάθος εντολή: «Μήπως εννοείς»');
+    start({ os: 'nix' }); await solve(1, []); await goto(11, 4); await walk('L');
+    check(PIN && !passable(10, 4), 'η πόρτα του γραφείου ζητά κωδικό από μέσα');
+    for (const d of '1234') fire(d); fire('Enter'); check(PIN.tries === 1 && /ΛΑΘΟΣ/.test(PIN.msg), 'λάθος κωδικός: «ΛΑΘΟΣ ΚΩΔΙΚΟΣ»');
+    fire('Escape'); await dialog(); check(!PIN && !F.doorA, 'Esc: κλείνει, η πόρτα μένει κλειστή');
+    await goto(11, 7); await walk('L'); check(S.px === 11, 'από μέσα δεν γυρίζεις από τον αεραγωγό');
   }
   async function test(v = false) {
     verbose = v;
