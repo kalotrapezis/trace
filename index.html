@@ -115,6 +115,9 @@ table.cmds td.alt{color:#7f93a5;font-family:Consolas,monospace}
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// καταγραφή όλων των γεγονότων με χρόνο (game.events(), index.html?test&v)
+const EV = [], EV0 = performance.now();
+function ev(kind, text) { EV.push([Math.round(performance.now() - EV0), kind, String(text)]); if (EV.length > 5000) EV.shift(); }
 const cv = $('cv'), ctx = cv.getContext('2d');
 const TS = 16, MW = 20, MH = 12;
 cv.width = MW * TS; cv.height = MH * TS;
@@ -407,6 +410,7 @@ const WHO = { bit: () => 'Bit', hero: () => S.name, bot: () => 'ΦΥΛΑΚΑΣ-0
 function say(who, text, cb) {
   text = tx(text);
   if (termOpen) { print((who === 'bit' ? 'Bit ▸ ' : who === 'bot' ? 'ΦΥΛΑΚΑΣ-01 ▸ ' : '') + text, who === 'bot' ? 'err' : who === 'bit' ? 'bit' : 'sys'); if (cb) cb(); return; }
+  ev(who, text);
   dq.push({ who, text, cb });
   if (!dcur) nextDlg();
 }
@@ -436,11 +440,14 @@ function print(t, cls = 'cmd', html) {
   const d = document.createElement('div');
   d.className = 'l-' + cls;
   if (html) d.innerHTML = t; else d.textContent = t;
+  ev('term', d.textContent);
   const o = $('tout'); o.appendChild(d);
   while (o.childNodes.length > 500) o.removeChild(o.firstChild);
   o.scrollTop = o.scrollHeight;
 }
+let FAST = false;  // game.test(): χωρίς αναμονές
 function printSeq(list, ms, cb) {
+  if (FAST) ms = 0;
   tBusy = true; renderIn();
   let i = 0;
   (function nx() { if (i >= list.length) { tBusy = false; renderIn(); cb && cb(); return; } print(...list[i++]); later(ms, nx); })();
@@ -998,7 +1005,7 @@ function progress() {
   if (!S || screen !== 'game') return;
   let moved = false;
   while (STEPS[S.step] && STEPS[S.step].done()) { S.step++; moved = true; }
-  if (moved) { hintLvl = 0; setGoal(); save(); STEPS[S.step] && STEPS[S.step].start(); }
+  if (moved) { hintLvl = 0; setGoal(); ev('step', S.step + ' · ' + $('goalTxt').textContent); save(); STEPS[S.step] && STEPS[S.step].start(); }
 }
 
 // ---------------- κόσμος
@@ -1058,7 +1065,7 @@ function checkPlates() {
 function go(L) {
   fadeBusy = true; queued = null; $('fade').style.opacity = 1;
   later(260, () => {
-    if (L.to === 'END') { endChapter(); return; }
+    if (L.to === 'END') { ev('end', 'τέλος κεφαλαίου'); endChapter(); return; }
     S.room = L.to; S.px = L.x; S.py = L.y; S.dir = L.dir;
     enterRoom();
     $('fade').style.opacity = 0; later(200, () => { fadeBusy = false; progress(); });
@@ -1068,6 +1075,7 @@ function enterRoom() {
   roomState(S.room);
   S.devices[S.room] = S.devices[S.room] || { d: {} };
   S.fs.d.net = S.devices[S.room];
+  ev('room', S.room + ' · ' + ROOMS[S.room].name);
   const rn = $('roomName'); rn.textContent = ROOMS[S.room].name; rn.style.opacity = 1; later(1800, () => rn.style.opacity = 0);
   save();
 }
@@ -1345,6 +1353,177 @@ $('dlg').onclick = () => dcur && advanceDlg();
   ok(Object.keys(S.fs.d.safe.d).length === 2 && !Object.keys(S.fs.d.data.d).length, 'mv glob');
   $('tout').innerHTML = ''; S = keep; F = {}; cwd = [];
 })();
+
+// ---------------- χειρισμός με εντολές (για δοκιμές): game.help() στην κονσόλα · index.html?test = αυτόματο τεστ
+const game = window.game = (function () {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const ARROW = { U: 'up', D: 'down', L: 'left', R: 'right' };
+  function fire(k) {
+    let ctrl = false;
+    if (/^ctrl\+/i.test(k)) { ctrl = true; k = k.slice(5); }
+    const code = /^[a-z]$/i.test(k) ? 'Key' + k.toUpperCase() : /^[0-9]$/.test(k) ? 'Digit' + k : k === ' ' ? 'Space' : k.length > 1 ? k : '';
+    dispatchEvent(new KeyboardEvent('keydown', { key: k, code, ctrlKey: ctrl }));
+    dispatchEvent(new KeyboardEvent('keyup', { key: k, code, ctrlKey: ctrl }));
+  }
+  async function idle(ms = 15000) {
+    const t0 = Date.now();
+    while (tBusy || fadeBusy || mv) { if (Date.now() - t0 > ms) throw new Error('idle: κόλλησε'); await sleep(20); }
+  }
+  async function dialog() {
+    await idle(); const out = [];
+    for (let n = 0; dcur && n < 100; n++) { dshown = dcur.text.length; out.push(WHO[dcur.who]() + ': ' + dcur.text); advanceDlg(); await idle(); }
+    return out;
+  }
+  function stepNow(d) { tryMove(d); if (mv) { mv = null; arrived(); } }
+  async function walk(dirs) {
+    for (const ch of String(dirs).toUpperCase().replace(/[^UDLR]/g, '')) { await idle(); if (dcur) await dialog(); stepNow(ARROW[ch]); }
+    await idle(); return [S.room, S.px, S.py];
+  }
+  function route(tx, ty) {  // BFS χωρίς σπρώξιμο κιβωτίων· οι πόρτες/έξοδοι μόνο ως προορισμός
+    const key = (x, y) => x + ',' + y, prev = { [key(S.px, S.py)]: null }, q = [[S.px, S.py]];
+    while (q.length) {
+      const [x, y] = q.shift();
+      if (x === tx && y === ty) break;
+      for (const [ch, [dx, dy]] of Object.entries({ U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] })) {
+        const nx = x + dx, ny = y + dy, k = key(nx, ny);
+        if (k in prev || !passable(nx, ny) || crateAt(nx, ny) >= 0) continue;
+        if (LINKS[S.room][k] && !(nx === tx && ny === ty)) continue;
+        prev[k] = [x, y, ch]; q.push([nx, ny]);
+      }
+    }
+    if (!(key(tx, ty) in prev)) return null;
+    let p = '', c = [tx, ty];
+    while (prev[key(c[0], c[1])]) { const [px, py, ch] = prev[key(c[0], c[1])]; p = ch + p; c = [px, py]; }
+    return p;
+  }
+  async function goto(x, y) {
+    await idle(); if (dcur) await dialog();
+    const p = route(x, y);
+    if (p === null) throw new Error('goto: δεν υπάρχει δρόμος για ' + x + ',' + y + ' στο ' + S.room);
+    return walk(p);
+  }
+  async function type(text) {
+    await idle();
+    if (!termOpen || ED) throw new Error('type: ' + (ED ? 'είναι ανοιχτός ο επεξεργαστής' : 'τα γυαλιά είναι κλειστά (game.key("g"))'));
+    const before = $('tout').childNodes.length;
+    for (const ch of text) fire(ch);
+    fire('Enter'); await idle();
+    return [...$('tout').childNodes].slice(Math.max(0, before)).map(n => n.textContent).join('\n');
+  }
+  function state() {
+    return { screen, room: S && S.room, x: S && S.px, y: S && S.py, dir: S && S.dir, step: S && S.step, goal: $('goalTxt').textContent,
+      flags: Object.assign({}, F), term: termOpen, cwd: termOpen ? prompt() : null,
+      dialog: dcur && { who: dcur.who, text: dcur.text, more: dq.length },
+      editor: ED && { name: ED.name, cur: ED.cur, line: ED.lines[ED.cur], lines: ED.lines.length, msg: $('edMsg').textContent },
+      duel: D && { node: NODES[D.node], prog: +D.prog.toFixed(2), stolen: D.stolen, wait: D.wait, over: D.over },
+      menu: MENU && { title: MENU.title, sel: MENU.sel, items: MENU.items.map(i => i.label()) } };
+  }
+  function map() {  // το δωμάτιο σε κείμενο: @ ήρωας, B κιβώτιο, X ρομπότ
+    if (!S || screen !== 'game') return '(όχι στο παιχνίδι: ' + screen + ')';
+    return ROOMS[S.room].map.map((r, y) => [...r].map((c, x) => x === S.px && y === S.py ? '@' : crateAt(x, y) >= 0 ? 'B' : botAt(x, y) ? 'X' : c === 'B' || c === 'P' || c === 'x' ? '.' : c).join('')).join('\n');
+  }
+  function tail(n = 15) { return [...$('tout').childNodes].slice(-n).map(x => x.textContent).join('\n'); }
+  function deleteLines(sub) {
+    if (!ED) throw new Error('deleteLines: δεν είναι ανοιχτός ο επεξεργαστής');
+    for (let i = ED.lines.length - 1; i >= 0; i--) if (ED.lines[i].includes(sub)) { ED.cur = i; fire('Delete'); }
+  }
+  function duelTime(ms) { for (let t = 0; t < ms && D && D.running; t += 250) duelTick(250); duelUI(); return state().duel; }
+  function start(o = {}) {
+    closeMenu(); termOpen = false; ED = null; D = null; tBusy = false; fadeBusy = false; mv = null; queued = null;
+    ['term', 'duel', 'editor', 'end', 'menu'].forEach(id => $(id).classList.add('hidden')); $('fade').style.opacity = 0;
+    newGame(o.hero || 'boy', o.name || 'Τεστ', o.os || 'nix', o.calm !== false);
+    dq.length = 0; dcur = null; startGame(); return state();
+  }
+  const T = (n, w) => C(n, w);
+  const WALK = [
+    ['κιβώτιο στην πλάκα', async () => { await goto(3, 4); await walk('RRRR'); await goto(8, 3); await walk('DD'); }, () => F.shutterA],
+    ['τα γυαλιά', async () => { await goto(14, 3); await walk('U'); fire('Enter'); await dialog(); }, () => F.glasses && termOpen],
+    ['ls', () => type(T('ls', 'dir')), () => F.ls1],
+    ['readme', () => type(T('cat readme.txt', 'type readme.txt')), () => F.readme],
+    ['ξυπνά ο Bit', () => type(T('./bit.sh', 'bit.bat')), () => F.bit],
+    ['στον διάδρομο', async () => { fire('Escape'); await dialog(); await goto(14, 11); await idle(); }, () => S.room === 'B'],
+    ['cd στην πόρτα', async () => { await dialog(); fire('g'); await type(T('cd net/door-b', 'cd net\\door-b')); }, () => F.cdDoor],
+    ['lock.cfg', async () => { await type(T('ls', 'dir')); await type(T('cat lock.cfg', 'type lock.cfg')); }, () => F.lock],
+    ['δύο κιβώτια, η κάρτα', async () => { fire('Escape'); await dialog(); await goto(8, 2); await walk('RR'); await goto(11, 1); await walk('D'); await goto(3, 6); await walk('RRRR'); await goto(8, 5); await walk('D'); await goto(1, 1); await dialog(); },
+      () => F.shutterB && F.keycard],
+    ['cp κάρτα', async () => { fire('g'); await type(T('cp items/keycard.key net/door-b', 'copy items\\keycard.key net\\door-b')); }, () => F.doorB],
+    ['αίθουσα server', async () => { fire('Escape'); await dialog(); await goto(19, 6); await idle(); await dialog(); }, () => S.room === 'C' && D && D.wait],
+    ['μονομαχία', async () => { fire('Enter'); await type(T('mv data/* safe', 'move data\\* safe')); await type(T('rm bot/shield.sys', 'del bot\\shield.sys')); await type(T('./nani.sh', 'nani.bat')); },
+      () => F.duel1 && F.duelClean && !D],
+    ['καθαρά logs', async () => { await type(T('cd net/server', 'cd net\\server')); await type(T('grep GLS-07 access.log', 'findstr GLS-07 access.log')); await type(T('nano access.log', 'notepad access.log')); deleteLines('GLS-07'); fire('ctrl+s'); fire('Escape'); await idle(); },
+      () => F.logsClean && !F.logMistake],
+    ['ψεύτικο ίχνος', () => type('echo GLS-07 vouno >> access.log'), () => F.fake],
+    ['έξοδος', async () => { fire('Escape'); await dialog(); await goto(19, 10); await idle(); }, () => screen === 'end'],
+  ];
+  const names = () => WALK.map((w, i) => i + ' ' + w[0]).join('\n');
+  const fmt = e => '      ' + String(e[0]).padStart(7) + 'ms  ' + e[1].padEnd(5) + ' ' + e[2].replace(/\n/g, ' ⏎ ');
+  function events(from = 0) { return EV.slice(from).map(fmt).join('\n'); }
+  let verbose = false;
+  async function solve(upto = WALK.length, log = []) {  // παίζει τα βήματα 0 … upto-1 της λύσης
+    for (let i = 0; i < upto; i++) {
+      const [name, run, ok] = WALK[i], e0 = EV.length, t0 = performance.now();
+      const done = mark => { log.push(mark + ' ' + name + '  (' + Math.round(performance.now() - t0) + ' ms)'); if (verbose || mark === '✖') log.push(events(e0)); };
+      try { await run(); } catch (e) { done('✖'); log.push('   σφάλμα: ' + e.message); throw Object.assign(e, { log }); }
+      if (!ok()) { done('✖'); log.push(JSON.stringify(state(), null, 1) + '\n' + map()); throw Object.assign(new Error(name), { log }); }
+      done('✔');
+    }
+    return log;
+  }
+  async function extras(log) {  // λάθη που πρέπει να «πιάνει» το παιχνίδι
+    let e0 = EV.length, t0 = performance.now();
+    const check = (c, m) => { log.push((c ? '✔ ' : '✖ ') + m + '  (' + Math.round(performance.now() - t0) + ' ms)'); if (verbose || !c) log.push(events(e0)); e0 = EV.length; t0 = performance.now(); if (!c) throw Object.assign(new Error(m), { log }); };
+    start({ os: 'nix' }); await solve(11, []); e0 = EV.length; t0 = performance.now();
+    fire('Enter'); duelTime(200000);
+    check(D && /ΕΝΤΟΠΙΣΕ|ΑΡΧΕΙΑ/.test(D.over || ''), 'ήττα στη μονομαχία όταν τελειώνει ο χρόνος');
+    fire('Enter'); check(D && D.wait && D.node === 0 && DF.every(n => inDir('data', n)), 'Enter: η μονομαχία ξεκινά από την αρχή');
+    fire('Enter'); await type('rm bot/tracker.log'); check(D.regen > 0, 'rm tracker.log: το ίχνος γυρίζει πίσω');
+    await type('rm bot/shield.sys'); await type('./nani.sh'); check(F.duel1 && F.duelClean, 'νίκη μετά την επανάληψη');
+    await type('cd net/server'); const len = txt(S.fs.d.net.d.server.d['access.log']).length;
+    await type('rm access.log'); check(F.logMistake && txt(S.fs.d.net.d.server.d['access.log']).length === len, 'rm access.log: συναγερμός, το αρχείο μένει');
+    F.logMistake = 0; await type('echo x > access.log'); check(txt(S.fs.d.net.d.server.d['access.log']).length === len, 'echo > access.log: δεν σβήνεται το αρχείο');
+    await type('nano access.log'); fire('Delete'); fire('ctrl+s'); check(F.logMistake && ED.lines.length === LOG.length, 'σβήσιμο ξένης γραμμής: επαναφέρεται');
+    fire('Escape'); await idle();
+    check(/δεν βρέθηκε/.test(await type('lss')) && /Μήπως εννοείς: ls/.test(tail(2)), 'λάθος εντολή: «Μήπως εννοείς»');
+  }
+  async function test(v = false) {
+    verbose = v;
+    const t0 = Date.now(), log = [], bak = localStorage.getItem(SAVE), wasFast = FAST;
+    FAST = true; let ok = true;
+    try {
+      for (const o of [{ hero: 'boy', os: 'nix' }, { hero: 'girl', os: 'win' }]) {
+        log.push('— ' + (o.os === 'win' ? 'Windows' : 'Linux / Mac') + ', ' + (o.hero === 'girl' ? 'κορίτσι' : 'αγόρι'));
+        start(o); await solve(WALK.length, log);
+      }
+      log.push('— λάθη που πρέπει να πιάνει'); await extras(log);
+    } catch (e) { ok = false; if (!e.log) log.push('✖ ' + e.message); }
+    FAST = wasFast;
+    try { if (bak === null) localStorage.removeItem(SAVE); else localStorage.setItem(SAVE, bak); } catch (e) {}
+    title();
+    return { ok, ms: Date.now() - t0, log: log.join('\n') };
+  }
+  const help = () => [
+    'game.state()          κατάσταση (δωμάτιο, θέση, βήμα, σημαίες, διάλογος, μονομαχία…)',
+    'game.map()            το δωμάτιο σε κείμενο (@ ήρωας, B κιβώτιο, X ρομπότ)',
+    'game.start({hero,name,os,calm})  νέο παιχνίδι χωρίς εισαγωγή · os: "nix" | "win"',
+    'await game.walk("UURD")    βήματα (σπρώχνει κιβώτια, προχωρά τους διαλόγους)',
+    'await game.goto(x, y)      πηγαίνει εκεί από τον συντομότερο δρόμο',
+    'game.key("g" | "Enter" | "Escape" | "ctrl+s" …)  πλήκτρο',
+    'await game.type("ls")      εντολή στα γυαλιά· επιστρέφει ό,τι τύπωσε',
+    'await game.dialog()        προχωρά όλους τους διαλόγους· επιστρέφει τα κείμενα',
+    'game.tail(n)          οι τελευταίες γραμμές του τερματικού',
+    'game.deleteLines("GLS-07")  στον επεξεργαστή: σβήνει τις γραμμές που το έχουν',
+    'game.duelTime(ms)     γρήγορη προώθηση του χρονομέτρου της μονομαχίας',
+    'await game.solve(n)   παίζει τα πρώτα n βήματα της λύσης (game.steps() για τη λίστα)',
+    'await game.test(true) όλο το κεφάλαιο σε Linux και Windows + έλεγχοι λαθών → {ok, ms, log} (true: με όλα τα γεγονότα)',
+    'game.events(από)      τι έγινε, με χρόνο: διάλογοι, τερματικό, δωμάτια, βήματα',
+  ].join('\n');
+  return { state, map, start, walk, goto, key: fire, type, dialog, idle, tail, deleteLines, duelTime, solve, steps: names, test, help, events };
+})();
+if (/[?&]test\b/.test(location.search)) addEventListener('load', () => game.test(/[?&]v\b/.test(location.search)).then(r => {
+  const pre = document.createElement('pre'); pre.id = 'testOut'; pre.dataset.ok = r.ok ? '1' : '0'; pre.textContent = (r.ok ? 'PASS' : 'FAIL') + ' (' + r.ms + ' ms)\n' + r.log;
+  pre.style.cssText = 'position:fixed;inset:10px;z-index:99;overflow:auto;background:#000e;color:' + (r.ok ? '#5dff9a' : '#ff6b6b') + ';padding:16px;font:14px monospace';
+  document.body.appendChild(pre); document.title = r.ok ? 'PASS' : 'FAIL'; console.log(pre.textContent);
+}));
 
 title();
 requestAnimationFrame(frame);
