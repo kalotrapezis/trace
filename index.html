@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ΙΧΝΟΣ · Κεφάλαιο 1</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#07090e;color:#e6edf3;font-family:'Trebuchet MS','Segoe UI',Tahoma,sans-serif}
+#cv{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges}
+.hidden{display:none!important}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
+#goal{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(8,12,20,.88);border:2px solid #39d0ff;border-radius:12px;padding:6px 16px;font-weight:bold;font-size:clamp(14px,1.8vw,21px);max-width:92vw;z-index:5;box-shadow:0 3px 12px #0008}
+#goal canvas{width:26px;height:26px;image-rendering:pixelated}
+#goal .lbl{color:#39d0ff}
+#roomName{position:fixed;top:64px;left:50%;transform:translateX(-50%);color:#fff;font-weight:900;font-size:clamp(18px,2.4vw,30px);text-shadow:0 2px 0 #000,0 0 12px #000;opacity:0;transition:opacity .6s;z-index:5;pointer-events:none}
+#bar{position:fixed;bottom:8px;right:8px;display:flex;gap:6px;z-index:5}
+#bar button,.btn{background:#1b2533;color:#e6edf3;border:2px solid #39d0ff88;border-radius:8px;padding:6px 10px;font:bold 14px inherit;font-family:inherit;cursor:pointer}
+#bar button b{color:#ffd23f}
+#dlg{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(920px,94vw);min-height:120px;background:#fbfcfe;color:#1a1c2c;border:4px solid #1a1c2c;border-radius:14px;box-shadow:0 0 0 4px #fff,0 8px 24px #000b;display:flex;gap:16px;padding:14px 20px 26px;z-index:20;font-size:clamp(17px,2.1vw,25px);line-height:1.4}
+#dlgPic{width:84px;height:84px;image-rendering:pixelated;flex:none;background:#e3f4ff;border-radius:10px;border:3px solid #1a1c2c}
+#dlg .who{font-weight:900;color:#0a6f94;margin-bottom:2px}
+#dlg .more{position:absolute;right:16px;bottom:6px;font-size:14px;color:#555}
+#dlg .more b{animation:blink 1s steps(1) infinite;color:#1a1c2c}
+@keyframes blink{50%{opacity:0}}
+/* τερματικό των γυαλιών */
+#term{position:fixed;inset:3vh 3vw;background:rgba(2,10,16,.97);border:3px solid #39d0ff;border-radius:26px;box-shadow:0 0 34px #39d0ff77,inset 0 0 50px #39d0ff1c;display:flex;flex-direction:column;z-index:15;font-family:Consolas,'Lucida Console','Courier New',monospace;font-size:clamp(14px,1.65vw,21px);overflow:hidden}
+#term::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 3px);border-radius:24px}
+#thead{padding:8px 18px;color:#39d0ff;border-bottom:1px solid #39d0ff44;display:flex;justify-content:space-between;gap:10px;font-size:.8em}
+#tout{flex:1;overflow-y:auto;padding:10px 18px;white-space:pre-wrap;word-break:break-word;line-height:1.35}
+#tin{padding:6px 18px 14px;white-space:pre-wrap;word-break:break-all;border-top:1px solid #39d0ff22}
+.l-cmd{color:#e6edf3}.l-err{color:#ff6b6b}.l-bit{color:#5fd8ff}.l-dim{color:#6f8494}.l-ok{color:#5dff9a}.l-dir{color:#ffd23f}.l-sys{color:#ffb347}.l-big{color:#ff4d4d;font-weight:bold;font-size:1.3em}
+#tout .dirn{color:#ffd23f;font-weight:bold}#tout .exe{color:#5dff9a}
+.cur{background:#5dff9a;color:#000;animation:blink 1s steps(1) infinite}
+mark{background:#ffd23f;color:#000;border-radius:2px}
+/* μονομαχία */
+#duel{padding:10px 18px;border-bottom:2px solid #ff4d4d88;background:#1a0608cc}
+#duel .drow{display:flex;gap:18px;align-items:center;flex-wrap:wrap;color:#ffb3b3}
+#duel .drow b{color:#ff4d4d;font-size:1.1em}
+#dTrace{display:flex;align-items:center;margin:10px 0}
+.node{flex:none;padding:4px 8px;border:2px solid #555;border-radius:8px;color:#888;font-size:.8em;text-align:center;min-width:70px}
+.node.hit{border-color:#ff4d4d;color:#ff4d4d}
+.node.now{border-color:#ff4d4d;color:#fff;background:#ff4d4d55;animation:blink .6s steps(1) infinite}
+.node.you{border-color:#5dff9a;color:#5dff9a}
+.link{flex:1;height:6px;background:#333;margin:0 4px;border-radius:3px;overflow:hidden}
+.link i{display:block;height:100%;background:#ff4d4d;width:0}
+#dFiles{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.85em}
+.chip{padding:3px 10px;border-radius:12px;border:2px solid}
+.chip.exp{border-color:#ffb347;color:#ffb347}.chip.safe{border-color:#5dff9a;color:#5dff9a}.chip.gone{border-color:#ff4d4d;color:#ff4d4d;text-decoration:line-through}
+.sbar{width:120px;height:6px;background:#333;border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle}.sbar i{display:block;height:100%;background:#ffb347}
+/* επεξεργαστής */
+#editor{position:absolute;inset:0;background:#0c1a26;display:flex;flex-direction:column;z-index:3}
+#edHead{background:#39d0ff;color:#022;padding:6px 16px;font-weight:bold}
+#edBody{flex:1;overflow-y:auto;padding:8px 0}
+#edBody div{padding:1px 16px;white-space:pre}
+#edBody div.on{background:#ffd23f;color:#000}
+#edBody .n{color:#567;display:inline-block;width:3em}
+#edBody div.on .n{color:#553}
+#edMsg{padding:6px 16px;color:#5fd8ff;min-height:2em}
+#edFoot{background:#163042;color:#cde;padding:6px 16px;font-size:.85em}
+/* μενού */
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:30;background:rgba(5,8,14,.55)}
+.panel{background:rgba(10,16,26,.94);border:3px solid #39d0ff;border-radius:20px;padding:26px 34px;min-width:min(520px,92vw);max-width:94vw;max-height:94vh;overflow:auto;box-shadow:0 0 40px #39d0ff44;text-align:center}
+.panel h1{font-size:clamp(26px,4vw,46px);color:#39d0ff;letter-spacing:2px}
+.panel.big h1{font-size:clamp(54px,10vw,120px);letter-spacing:12px;text-shadow:3px 0 #ff2e63,-3px 0 #39d0ff;color:#fff}
+.sub{color:#9fb3c8;margin:6px 0 18px;font-size:clamp(15px,1.8vw,20px)}
+.opts{display:flex;flex-direction:column;gap:8px;align-items:stretch;margin:12px auto;max-width:560px}
+.opts.row{flex-direction:row;justify-content:center;flex-wrap:wrap;max-width:none}
+.opt{padding:10px 18px;border:2px solid #2c3e50;border-radius:12px;cursor:pointer;font-size:clamp(16px,2vw,22px);font-weight:bold;background:#121c2a;display:flex;align-items:center;gap:12px;justify-content:center}
+.opt.sel{border-color:#ffd23f;background:#2a2410;color:#ffd23f}
+.opt.off{opacity:.35}
+.opt canvas{width:96px;height:96px;image-rendering:pixelated}
+.opts.row .opt{flex-direction:column}
+.mhelp{color:#6f8494;font-size:14px;margin-top:12px}
+#nameIn{font:bold 26px inherit;font-family:inherit;padding:8px 14px;border-radius:10px;border:3px solid #ffd23f;background:#0b1320;color:#fff;text-align:center;width:min(360px,80vw)}
+table.cmds{border-collapse:collapse;margin:14px auto;font-size:clamp(13px,1.5vw,17px)}
+table.cmds td,table.cmds th{border:1px solid #2c3e50;padding:5px 10px;text-align:left}
+table.cmds th{color:#39d0ff}
+table.cmds td.me{color:#5dff9a;font-family:Consolas,monospace;font-weight:bold}
+table.cmds td.alt{color:#7f93a5;font-family:Consolas,monospace}
+.stars{font-size:clamp(40px,6vw,64px);color:#ffd23f;letter-spacing:8px}
+.stars i{color:#334;font-style:normal}
+.why{color:#9fb3c8;font-size:15px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="fade"></div>
+<div id="hud" class="hidden">
+  <div id="goal"><canvas id="goalBit" width="16" height="16"></canvas><span class="lbl">Στόχος:</span><span id="goalTxt"></span></div>
+  <div id="roomName"></div>
+  <div id="bar">
+    <button data-k="g"><b>G</b> Γυαλιά</button>
+    <button data-k="h"><b>H</b> Βοήθεια</button>
+    <button data-k="r"><b>R</b> Ξανά</button>
+    <button data-k="esc"><b>Esc</b> Μενού</button>
+  </div>
+</div>
+<div id="dlg" class="hidden"><canvas id="dlgPic" width="16" height="16"></canvas><div><div class="who" id="dlgWho"></div><div id="dlgTxt"></div></div><div class="more"><b>▼</b> Enter</div></div>
+<div id="term" class="hidden">
+  <div id="thead"><span>GLS-07 · <b id="tgoal"></b></span><span id="tkeys"></span></div>
+  <div id="duel" class="hidden">
+    <div class="drow"><b>ΜΟΝΟΜΑΧΙΑ · ΦΥΛΑΚΑΣ-01</b><span id="dShield"></span><span id="dTrack"></span><span id="dMode"></span></div>
+    <div id="dTrace"></div>
+    <div id="dFiles"></div>
+  </div>
+  <div id="tout"></div>
+  <div id="tin"></div>
+  <div id="editor" class="hidden"><div id="edHead"></div><div id="edBody"></div><div id="edMsg"></div><div id="edFoot"></div></div>
+</div>
+<div id="menu" class="screen hidden"><div class="panel" id="mPanel"><h1 id="mTitle"></h1><div class="sub" id="mSub"></div><div id="mExtra"></div><div class="opts" id="mOpts"></div><div class="mhelp" id="mHelp"></div></div></div>
+<div id="end" class="screen hidden"><div class="panel" id="endPanel"></div></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cv = $('cv'), ctx = cv.getContext('2d');
+const TS = 16, MW = 20, MH = 12;
+cv.width = MW * TS; cv.height = MH * TS;
+function fit() {
+  const s = Math.min(innerWidth / cv.width, innerHeight / cv.height);
+  cv.style.width = cv.width * s + 'px'; cv.style.height = cv.height * s + 'px';
+  cv.style.left = (innerWidth - cv.width * s) / 2 + 'px'; cv.style.top = (innerHeight - cv.height * s) / 2 + 'px';
+}
+addEventListener('resize', fit); fit();
+
+// ---------------- ήχοι
+let AC = null, muted = false;
+function beep(f = 440, d = .08, type = 'square', v = .05, slide = 0) {
+  if (muted) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.linearRampToValueAtTime(f + slide, t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d);
+  } catch (e) {}
+}
+const later = (ms, f) => setTimeout(f, ms);
+const SFX = {
+  key: () => beep(1400, .015, 'square', .012),
+  ok: () => { beep(660, .08); later(80, () => beep(880, .08)); later(160, () => beep(1320, .14)); },
+  err: () => beep(150, .15, 'sawtooth', .04),
+  push: () => beep(90, .07, 'triangle', .1),
+  open: () => beep(220, .35, 'sawtooth', .03, 260),
+  alarm: () => { beep(880, .1, 'square', .035); later(120, () => beep(620, .1, 'square', .035)); },
+  steal: () => beep(500, .35, 'sawtooth', .05, -380),
+  talk: () => beep(700 + Math.random() * 300, .02, 'square', .01),
+  pick: () => { beep(988, .08); later(90, () => beep(1319, .16)); },
+};
+
+// ---------------- σχέδια (16×16, ένα γράμμα = ένα pixel)
+const D_ROWS = [
+  '................', '.....KKKKKK.....', '....KHHHHHHK....', '...KHHHHHHHHK...', '...KHHHHHHHHK...', '...KHHSSSSHHK...',
+  '...KSSSSSSSSK...', '...KSSESSESSK...', '...KSSESSESSK...', '....KSSSSSSK....', '...KCCCCCCCCK...', '..KSCCCCCCCCSK..',
+  '..KSKCCCCCCKSK..', '...KKPPPPPPKK...', '....KPPKKPPK....', '....KBK..KBK....'];
+const U_ROWS = D_ROWS.slice();
+U_ROWS[5] = U_ROWS[6] = U_ROWS[7] = '...KHHHHHHHHK...'; U_ROWS[8] = '...KhHHHHHHhK...';
+const L_ROWS = [
+  '................', '.....KKKKKK.....', '....KHHHHHHK....', '...KHHHHHHHHK...', '...KHHHHHHHHK...', '...KSSHHHHHHK...',
+  '...KSSSSHHHHK...', '...KESSSSHHHK...', '...KESSSSSHHK...', '....KSSSSSSK....', '....KCCCCCCK....', '....KCSCCCCK....',
+  '....KCSCCCCK....', '....KPPPPPPK....', '.....KPPKPK.....', '.....KBK.KBK....'];
+const BOT_ROWS = [
+  '................', '.......KK.......', '.......RK.......', '....KKKKKKKK....', '...KMMMMMMMMK...', '...KMKKKKKKMK...',
+  '...KMKRRRRKMK...', '...KMKKKKKKMK...', '...KMMMMMMMMK...', '....KKKKKKKK....', '..KKmMMMMMMmKK..', '..KmKMYMMYMKmK..',
+  '..KK.KMMMMK.KK..', '.....KmKKmK.....', '....KKK..KKK....', '................'];
+const BIT_ROWS = [
+  '................', '................', '................', '......KKKK......', '....KKCCCCKK....', '...KCCCCCCCCK...',
+  '..KCCWWWWWWCCK..', '..KCWKKWWKKWCK..', '..KCWKKWWKKWCK..', '..KCCWWWWWWCCK..', '...KCCCCCCCCK...', '....KKCCCCKK....',
+  '......KKKK......', '.....K....K.....', '................', '................'];
+const PAL = { K: '#1a1c2c', S: '#f4c9a0', E: '#1a1c2c', W: '#ffffff', P: '#34407a', B: '#2a2a2a', G: '#39d0ff' };
+const HERO_PAL = { boy: { H: '#6b3e1e', h: '#4a2a12', C: '#d9443a' }, girl: { H: '#b5562b', h: '#8a3d1c', C: '#2a9d8f', R: '#ff4f7b' } };
+const BOT_PAL = { K: '#1a1c2c', M: '#8d99ae', m: '#4a5568', R: '#ff3b3b', Y: '#ffd23f' };
+const BOT_OFF = { K: '#1a1c2c', M: '#6b7280', m: '#3f4652', R: '#2a2a2a', Y: '#555' };
+const BIT_PAL = { K: '#0b2a3a', C: '#39d0ff', W: '#e8fbff' };
+const setc = (r, i, ch) => r.slice(0, i) + ch + r.slice(i + 1);
+function mk(rows, pal, flip) {
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const x = c.getContext('2d');
+  rows.forEach((r, y) => { for (let i = 0; i < 16; i++) { const p = pal[r[i]]; if (p) { x.fillStyle = p; x.fillRect(flip ? 15 - i : i, y, 1, 1); } } });
+  return c;
+}
+const SPR = {};
+function heroSpr(hero, dir, frame, glasses) {
+  const key = [hero, dir, frame, glasses].join();
+  if (SPR[key]) return SPR[key];
+  const side = dir === 'left' || dir === 'right';
+  let r = (side ? L_ROWS : dir === 'up' ? U_ROWS : D_ROWS).slice();
+  if (frame) r[15] = side ? '....KBK...KBK...' : '...KBK....KBK...';
+  if (glasses && dir === 'down') r[7] = '...KGGEGGEGGK...';
+  if (glasses && side) r[7] = '...KGEGSSHHHK...';
+  if (hero === 'girl') {
+    if (side) { for (let y = 5; y <= 11; y++) { r[y] = setc(setc(r[y], 11, 'H'), 12, 'K'); } r[2] = setc(r[2], 9, 'R'); r[1] = setc(r[1], 9, 'R'); }
+    else {
+      for (let y = 5; y <= 9; y++) { r[y] = setc(setc(setc(setc(r[y], 2, 'K'), 3, 'H'), 12, 'H'), 13, 'K'); }
+      if (dir === 'up') r[9] = '..KHHHHHHHHHHK..';
+      r[2] = setc(r[2], 10, 'R'); r[1] = setc(r[1], 10, 'R');
+    }
+  }
+  return SPR[key] = mk(r, Object.assign({}, PAL, HERO_PAL[hero]), dir === 'right');
+}
+const BOT_IMG = mk(BOT_ROWS, BOT_PAL), BOT_IMG_OFF = mk(BOT_ROWS, BOT_OFF), BIT_IMG = mk(BIT_ROWS, BIT_PAL);
+
+// ---------------- δωμάτια
+// # τοίχος  . πάτωμα  , καμένο  r μπάζα  B κιβώτιο  o πλάκα  S ρολό  D γραφείο  d πόρτα  < έξοδος
+// k κάρτα  T server  t τερματικό  w φυτό  g γυαλιά-σπασμένα  x ρομπότ  P αρχή
+const ROOMS = {
+  A: { name: 'Το καμένο εργαστήριο', plate: 'shutterA', floor: ['#c9d1db', '#c1c9d4', '#aab4c1'], wall: ['#2b313c', '#5a6577', '#454f5f'], map: [
+    '####################',
+    '#r,.......#........#',
+    '#,....r...#..DDD...#',
+    '#.........#........#',
+    '#...B.....S........#',
+    '#.........#....g...#',
+    '#..r....o.#........#',
+    '#.,.......#..w.....#',
+    '#....,....#........#',
+    '#.r.......#........#',
+    '#P....,..r#........#',
+    '##############d#####'] },
+  B: { name: 'Διάδρομος ασφαλείας', plate: 'shutterB', floor: ['#cfd6c4', '#c7cfbb', '#aeb8a2'], wall: ['#2e3a2f', '#5d6e57', '#4a5945'], map: [
+    '####################',
+    '#k.#...............#',
+    '#..S.....B.........#',
+    '####.......o.......#',
+    '#......r...........#',
+    '#..,...............#',
+    '#...B..............d',
+    '#.......o......TT..#',
+    '#..r...........TT..#',
+    '#......g...........#',
+    '<..................#',
+    '####################'] },
+  C: { name: 'Αίθουσα server', floor: ['#3a4352', '#353e4c', '#2b323e'], wall: ['#151a22', '#2c3646', '#222a37'], map: [
+    '####################',
+    '#TT.TT.TT..TT.TT.TT#',
+    '#..................#',
+    '#..................#',
+    '#TT.TT........TT.TT#',
+    '#.........x........#',
+    '<..................#',
+    '#..................#',
+    '#TT.TT......t......#',
+    '#..................#',
+    '#..................d',
+    '####################'] },
+};
+const LINKS = {
+  A: { '14,11': { to: 'B', x: 1, y: 10, dir: 'right', flag: 'bit' } },
+  B: { '0,10': { to: 'A', x: 14, y: 10, dir: 'up' }, '19,6': { to: 'C', x: 1, y: 6, dir: 'right', flag: 'doorB' } },
+  C: { '0,6': { to: 'B', x: 18, y: 6, dir: 'left' }, '19,10': { to: 'END', flag: 'fake' } },
+};
+const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+
+// ---------------- κατάσταση
+const SAVE = 'ixnos-ch1';
+let S = null, F = {};
+const C = (nix, win) => S && S.os === 'win' ? win : nix;
+const tx = s => String(s).replace(/\{([^|}]*)\|([^}]*)\}/g, (_, m, f) => S && S.hero === 'girl' ? f : m).replace(/\{name\}/g, S ? S.name : '');
+
+const LOG = [
+  '10/12 08:00 SYSTEM     boot ok',
+  '10/12 08:12 D.ALEXIOU  login lab-a',
+  '10/12 08:30 D.ALEXIOU  door-b OPEN',
+  '10/12 09:05 GUARD-01   patrol start',
+  '10/12 11:47 D.ALEXIOU  save /projects/glasses v0.9',
+  '10/12 13:20 D.ALEXIOU  coffee-machine ERROR',
+  '10/12 18:02 D.ALEXIOU  logout',
+  '10/12 21:55 OFIS-3     login lab-a (unknown key)',
+  '10/12 21:58 OFIS-3     door-b OPEN',
+  '10/12 22:01 D.ALEXIOU  login lab-b (emergency)',
+  '10/12 22:03 OFIS-3     copy /projects/* -> truck-7',
+  '10/12 22:06 OFIS-3     truck-7 -> LIMANI/apothiki-7 (cargo: D.ALEXIOU)',
+  '10/12 22:09 SYSTEM     FIRE ALARM lab-a',
+  '10/12 22:30 SYSTEM     fire dept. access',
+  '11/12 07:00 GUARD-01   patrol start',
+  '12/12 10:31 GLS-07     boot',
+  '12/12 10:34 GLS-07     door-a OPEN',
+  '12/12 10:38 GUARD-01   patrol: corridor OK',
+  '12/12 10:41 GLS-07     connect door-b',
+  '12/12 10:42 GLS-07     door-b OPEN',
+  '12/12 10:44 GUARD-01   ALERT intruder',
+  '12/12 10:45 GLS-07     connect server'];
+const CLUE = LOG[11];
+const DF = ['notes.txt', 'photo.png', 'map.dat'];
+const DATA = {
+  'notes.txt': 'Σημειώσεις Δανάης\n- Τα γυαλιά GLS-07 είναι σχεδόν έτοιμα.\n- Κάποιοι από μια «ΟΦΙΣ» ρωτάνε πολλά για τη δουλειά μου. Δεν μου αρέσει.\n- Αν μου συμβεί κάτι, ο Bit ξέρει τι να κάνει.',
+  'photo.png': '‰PNG ▒▒▒▓▒░▒▓▓▒░░▒▓\n(Είναι εικόνα: οι εικόνες δεν διαβάζονται σαν κείμενο.)',
+  'map.dat': 'ΧΑΡΤΗΣ ΚΤΙΡΙΟΥ\nεργαστήριο → διάδρομος → server → έξοδος',
+};
+const GEN = {
+  readme: () => 'ΓΥΑΛΙΑ GLS-07 · πρωτότυπο\n\nΑν τα διαβάζεις εσύ, ' + S.name + ', τότε κάτι πήγε στραβά.\nΜέσα ζει ο βοηθός μου, ο Bit. Για να τον ξυπνήσεις,\nτρέξε το πρόγραμμα ' + C('bit.sh γράφοντας:  ./bit.sh', 'bit.bat γράφοντας:  bit.bat') + '\n\nΣε εμπιστεύομαι.\n— Δανάη',
+  exe: n => n.x === 'bit' ? C('#!/bin/bash\n# ξυπνά τον βοηθό\nstart bit --voice friendly', '@echo off\nREM ξυπνά τον βοηθό\nstart bit /voice friendly')
+    : C('#!/bin/bash\n# Bit: νανούρισμα για ρομπότ\nsend --to bot sleep', '@echo off\nREM Bit: νανούρισμα για ρομπότ\nsend /to bot sleep'),
+  lockA: () => 'ΠΟΡΤΑ door-a\nκατάσταση: ' + (F.bit ? 'ΑΝΟΙΧΤΗ (από τον Bit)' : 'ΚΛΕΙΔΩΜΕΝΗ'),
+  lockB: () => F.doorB ? 'ΠΟΡΤΑ door-b\nκατάσταση: ΑΝΟΙΧΤΗ' : 'ΠΟΡΤΑ door-b\nκατάσταση: ΚΛΕΙΔΩΜΕΝΗ\nάνοιγμα: όταν βρεθεί σε αυτόν τον φάκελο το αρχείο keycard.key\n(η κάρτα του φύλακα)',
+};
+const ext = () => S.os === 'win' ? '.bat' : '.sh';
+function fresh(hero, name, os, calm) {
+  const s = { hero, name, os, calm, step: 0, room: 'A', px: 1, py: 10, dir: 'up', flags: {}, rooms: {}, hints: 0,
+    fs: { d: { 'readme.txt': { gen: 'readme' } } },
+    devices: {
+      A: { d: { 'door-a': { d: { 'lock.cfg': { gen: 'lockA' } } } } },
+      B: { d: { 'door-b': { d: { 'lock.cfg': { gen: 'lockB' } } }, 'camera-1': { d: { 'video.log': { t: 'ΚΑΜΕΡΑ 1\nκατάσταση: ΕΚΤΟΣ (ζημιά από τη φωτιά)' } } } } },
+      C: { d: { server: { d: { 'access.log': { t: LOG.join('\n'), log: 1 }, 'info.txt': { t: 'SERVER ΕΡΓΑΣΤΗΡΙΟΥ ΑΛΕΞΙΟΥ\nΚαταγράφει κάθε είσοδο και κάθε συσκευή στο access.log.' } } } } },
+    } };
+  s.fs.d['bit' + (os === 'win' ? '.bat' : '.sh')] = { x: 'bit', gen: 'exe' };
+  return s;
+}
+function save() { try { if (S) { delete S.fs.d.net; localStorage.setItem(SAVE, JSON.stringify(S)); S.fs.d.net = S.devices[S.room] || { d: {} }; } } catch (e) {} }
+function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch (e) { return null; } }
+
+// ---------------- σύστημα αρχείων
+function child(dir, name) {
+  if (!dir || !dir.d) return [null, null];
+  const k = Object.keys(dir.d).find(k => k.toLowerCase() === String(name).toLowerCase());
+  return k ? [k, dir.d[k]] : [null, null];
+}
+let cwd = [];
+function parsePath(p, base) {
+  p = String(p).replace(/\\/g, '/');
+  let abs = false;
+  if (/^[a-z]:/i.test(p)) { abs = true; p = p.slice(2); }
+  if (p.startsWith('~')) { abs = true; p = p.slice(1); }
+  if (p.startsWith('/')) abs = true;
+  const parts = abs ? [] : (base || cwd).slice();
+  p.split('/').forEach((seg, i) => {
+    if (!seg || seg === '.') return;
+    if (seg === '..') parts.pop();
+    else if (abs && !parts.length && i <= 1 && seg.toLowerCase() === 'glasses') return;  // C:\GLASSES = ο αρχικός φάκελος
+    else parts.push(seg);
+  });
+  return parts;
+}
+function walk(parts) {
+  let n = S.fs; const names = [];
+  for (const s of parts) { const [k, c] = child(n, s); if (!c) return null; n = c; names.push(k); }
+  return { n, names };
+}
+const txt = n => n.gen ? GEN[n.gen](n) : (n.t || '');
+const shown = names => C('~' + (names.length ? '/' + names.join('/') : ''), 'C:\\GLASSES' + (names.length ? '\\' + names.join('\\') : ''));
+function expand(arg) {
+  const norm = String(arg).replace(/\\/g, '/');
+  if (!norm.includes('*')) return [arg];
+  const i = norm.lastIndexOf('/'), dirPart = norm.slice(0, i + 1), pat = norm.slice(i + 1);
+  const w = walk(parsePath(dirPart || '.'));
+  if (!w || !w.n.d) return [];
+  const re = new RegExp('^' + pat.replace(/[.+?^${}()|[\]]/g, '\\$&').replace(/\*/g, '.*') + '$', 'i');
+  return Object.keys(w.n.d).filter(k => re.test(k) && !w.n.d[k].d).map(k => dirPart + k);
+}
+function removeEverywhere(name, dir = S.fs) {
+  for (const k of Object.keys(dir.d)) {
+    if (k === 'net') continue;
+    if (k === name && !dir.d[k].d) delete dir.d[k];
+    else if (dir.d[k].d) removeEverywhere(name, dir.d[k]);
+  }
+}
+
+// ---------------- μενού (βελάκια + Enter + αριθμοί)
+let MENU = null;
+function showMenu(o) {
+  MENU = Object.assign({ sel: 0 }, o);
+  $('mTitle').textContent = o.title || ''; $('mSub').textContent = o.sub || '';
+  $('mPanel').classList.toggle('big', !!o.big);
+  $('mExtra').innerHTML = ''; if (o.extra) $('mExtra').appendChild(o.extra);
+  $('mOpts').className = 'opts' + (o.row ? ' row' : '');
+  $('mHelp').textContent = o.help || (o.row ? '← → επιλογή · Enter' : '↑ ↓ επιλογή · ← → αλλαγή · Enter');
+  while (MENU.items[MENU.sel] && MENU.items[MENU.sel].off) MENU.sel++;
+  $('menu').classList.remove('hidden');
+  renderMenu();
+}
+function renderMenu() {
+  const box = $('mOpts'); box.innerHTML = '';
+  MENU.items.forEach((it, i) => {
+    const d = document.createElement('div');
+    d.className = 'opt' + (i === MENU.sel ? ' sel' : '') + (it.off ? ' off' : '');
+    if (it.pic) d.appendChild(it.pic);
+    const sp = document.createElement('span'); sp.textContent = (i + 1) + '. ' + it.label(); d.appendChild(sp);
+    d.onclick = () => { if (it.off) return; MENU.sel = i; renderMenu(); it.act && it.act(); };
+    box.appendChild(d);
+  });
+}
+function closeMenu() { MENU = null; $('menu').classList.add('hidden'); }
+function menuKey(e) {
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+    if (e.key === 'Enter') { e.preventDefault(); MENU.items[0].act(); }
+    else if (e.key === 'Escape' && MENU.back) MENU.back();
+    return;
+  }
+  const n = MENU.items.length, it = MENU.items[MENU.sel];
+  const step = d => { let i = MENU.sel; do { i = (i + d + n) % n; } while (MENU.items[i].off && i !== MENU.sel); MENU.sel = i; renderMenu(); };
+  if (e.key === 'ArrowDown' || (MENU.row && e.key === 'ArrowRight')) step(1);
+  else if (e.key === 'ArrowUp' || (MENU.row && e.key === 'ArrowLeft')) step(-1);
+  else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && it.lr) { it.lr(); renderMenu(); }
+  else if (e.key === 'Enter' || e.key === ' ') { if (!it.off && it.act) it.act(); }
+  else if (/^[1-9]$/.test(e.key) && MENU.items[+e.key - 1] && !MENU.items[+e.key - 1].off) { MENU.sel = +e.key - 1; renderMenu(); MENU.items[MENU.sel].act && MENU.items[MENU.sel].act(); }
+  else if (e.key === 'Escape' && MENU.back) MENU.back();
+  else return;
+  e.preventDefault();
+}
+
+// ---------------- διάλογοι
+const dq = []; let dcur = null, dshown = 0;
+const WHO = { bit: () => 'Bit', hero: () => S.name, bot: () => 'ΦΥΛΑΚΑΣ-01', nar: () => '' };
+function say(who, text, cb) {
+  text = tx(text);
+  if (termOpen) { print((who === 'bit' ? 'Bit ▸ ' : who === 'bot' ? 'ΦΥΛΑΚΑΣ-01 ▸ ' : '') + text, who === 'bot' ? 'err' : who === 'bit' ? 'bit' : 'sys'); if (cb) cb(); return; }
+  dq.push({ who, text, cb });
+  if (!dcur) nextDlg();
+}
+const bitSay = (t, cb) => say(F.bit ? 'bit' : 'hero', t, cb);
+function nextDlg() {
+  dcur = dq.shift() || null; dshown = 0;
+  if (!dcur) { $('dlg').classList.add('hidden'); return; }
+  $('dlg').classList.remove('hidden');
+  $('dlgWho').textContent = WHO[dcur.who]();
+  const pic = $('dlgPic'), x = pic.getContext('2d');
+  pic.classList.toggle('hidden', dcur.who === 'nar');
+  x.clearRect(0, 0, 16, 16);
+  x.drawImage(dcur.who === 'bit' ? BIT_IMG : dcur.who === 'bot' ? BOT_IMG : heroSpr(S.hero, 'down', 0, !!F.glasses), 0, 0);
+  $('dlgTxt').textContent = '';
+}
+function advanceDlg() {
+  if (dshown < dcur.text.length) { dshown = dcur.text.length; $('dlgTxt').textContent = dcur.text; return; }
+  const cb = dcur.cb; dcur = null;
+  if (!dq.length) $('dlg').classList.add('hidden');
+  if (cb) cb();
+  if (!dcur) nextDlg();
+}
+
+// ---------------- τερματικό
+let termOpen = false, tBusy = false, line = '', hist = [], hpos = 0;
+function print(t, cls = 'cmd', html) {
+  const d = document.createElement('div');
+  d.className = 'l-' + cls;
+  if (html) d.innerHTML = t; else d.textContent = t;
+  const o = $('tout'); o.appendChild(d);
+  while (o.childNodes.length > 500) o.removeChild(o.firstChild);
+  o.scrollTop = o.scrollHeight;
+}
+function printSeq(list, ms, cb) {
+  tBusy = true; renderIn();
+  let i = 0;
+  (function nx() { if (i >= list.length) { tBusy = false; renderIn(); cb && cb(); return; } print(...list[i++]); later(ms, nx); })();
+}
+const prompt = () => C('bit@GLS-07:' + shown(walk(cwd) ? walk(cwd).names : []) + '$ ', shown(walk(cwd) ? walk(cwd).names : []) + '>');
+function renderIn() {
+  $('tin').innerHTML = tBusy ? '' : esc(prompt()) + esc(line) + '<span class="cur"> </span>';
+  $('tkeys').textContent = ED ? '' : 'Tab συμπλήρωση · ↑ προηγούμενες · F1 βοήθεια' + (canClose() ? ' · Esc κλείσιμο' : '');
+}
+function openTerm(force) {
+  if (!force && !F.glasses) { say('hero', 'Δεν έχω κάτι να φορέσω… ακόμα.'); return; }
+  termOpen = true; cwd = [];
+  $('term').classList.remove('hidden'); $('goal').classList.add('hidden');
+  if (!force && F.bit) print('— νέα σύνδεση · ' + shown([]) + ' —', 'dim');
+  renderIn();
+}
+const canClose = () => F.bit && !D && !tBusy;
+function closeTerm() {
+  if (!canClose()) { print(D ? 'Δεν μπορείς να φύγεις στη μέση της μονομαχίας!' : 'Ακολούθησε πρώτα τις οδηγίες των γυαλιών.', 'sys'); return; }
+  termOpen = false; $('term').classList.add('hidden'); $('goal').classList.remove('hidden');
+}
+function mapKey(e, inQuotes) {  // ελληνικό πληκτρολόγιο: έξω από "…" τα γράμματα γίνονται λατινικά (θέση πλήκτρου)
+  let k = e.key;
+  if (!inQuotes) {
+    const m = /^Key([A-Z])$/.exec(e.code || '');
+    if (m && !/^[a-z]$/i.test(k)) k = e.shiftKey ? m[1] : m[1].toLowerCase();
+    if (k === 'Dead' && e.code === 'Semicolon') k = e.shiftKey ? ':' : ';';
+  }
+  return k && k.length === 1 ? k : null;
+}
+function termKey(e) {
+  if (tBusy) { e.preventDefault(); return; }
+  const k = e.key;
+  if (k === 'Enter') {
+    e.preventDefault();
+    if (D && D.over) { startDuel(true); return; }
+    if (D && D.wait) { D.wait = false; D.running = true; print('>>> ΑΡΧΗ! <<<', 'big'); SFX.alarm(); if (!line.trim()) return; }
+    const l = line; line = ''; exec(l); renderIn(); return;
+  }
+  if (k === 'Escape') { e.preventDefault(); closeTerm(); return; }
+  if (k === 'F1') { e.preventDefault(); hint(); return; }
+  if (k === 'Tab') { e.preventDefault(); complete(); renderIn(); return; }
+  if (k === 'Backspace') { e.preventDefault(); line = line.slice(0, -1); renderIn(); return; }
+  if (k === 'ArrowUp') { e.preventDefault(); if (hpos > 0) line = hist[--hpos]; renderIn(); return; }
+  if (k === 'ArrowDown') { e.preventDefault(); hpos = Math.min(hist.length, hpos + 1); line = hist[hpos] || ''; renderIn(); return; }
+  if (e.ctrlKey && e.code === 'KeyL') { e.preventDefault(); $('tout').innerHTML = ''; return; }
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const ch = mapKey(e, (line.split('"').length - 1) % 2 === 1);
+  if (ch) { e.preventDefault(); line += ch; SFX.key(); renderIn(); }
+}
+function tokenize(s) {
+  const out = []; let cur = '', q = null, has = false;
+  const push = () => { if (cur || has) out.push(cur); cur = ''; has = false; };
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { if (c === q) q = null; else cur += c; continue; }
+    if (c === '"' || c === "'") { q = c; has = true; continue; }
+    if (c === ' ' || c === '\t') { push(); continue; }
+    if (c === '>') { push(); if (s[i + 1] === '>') { out.push('>>'); i++; } else out.push('>'); continue; }
+    cur += c;
+  }
+  push();
+  return out;
+}
+const ALIAS = { ls: 'ls', dir: 'ls', cd: 'cd', chdir: 'cd', pwd: 'pwd', cat: 'cat', type: 'cat', more: 'cat', cp: 'cp', copy: 'cp', mv: 'mv', move: 'mv',
+  rm: 'rm', del: 'rm', erase: 'rm', mkdir: 'mkdir', md: 'mkdir', touch: 'touch', echo: 'echo', grep: 'grep', findstr: 'grep', nano: 'edit', notepad: 'edit',
+  edit: 'edit', clear: 'clear', cls: 'clear', help: 'help', bit: 'hint', hint: 'hint', exit: 'exit', bash: 'run', sh: 'run', start: 'run', whoami: 'whoami' };
+const WINC = ['dir', 'type', 'copy', 'move', 'del', 'erase', 'findstr', 'notepad', 'cls', 'md', 'chdir'];
+const NIXC = ['ls', 'cat', 'cp', 'mv', 'rm', 'grep', 'nano', 'clear', 'touch', 'pwd'];
+const OTHER = { ls: 'dir', dir: 'ls', cat: 'type', type: 'cat', cp: 'copy', copy: 'cp', mv: 'move', move: 'mv', rm: 'del', del: 'rm', erase: 'rm',
+  grep: 'findstr', findstr: 'grep', nano: 'notepad', notepad: 'nano', clear: 'cls', cls: 'clear', md: 'mkdir', touch: 'type nul > αρχείο', pwd: 'cd' };
+function lev(a, b) {
+  const m = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) m[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return m[a.length][b.length];
+}
+function exec(input) {
+  print(prompt() + input, 'cmd');
+  const raw = input.trim();
+  if (!raw) return;
+  hist.push(raw); hpos = hist.length;
+  let tk = tokenize(raw);
+  let c0 = tk[0] || '', low = c0.toLowerCase();
+  const m = /^cd(\.\.|\\|\/)(.*)$/i.exec(c0);   // cd.. και cd\ των Windows
+  if (m) { tk = ['cd', m[1] + m[2]].concat(tk.slice(1)); low = 'cd'; }
+  if (/^\.[\\/]/.test(c0)) { runFile(c0.slice(2), true); return after(); }
+  const cmd = ALIAS[low];
+  if (!cmd) {
+    const exe = findExe(c0);
+    if (exe) {
+      if (S.os === 'nix') { print(c0 + ': η εντολή δεν βρέθηκε', 'err'); bitSay('Στο Linux και στο Mac, για να τρέξεις πρόγραμμα από τον φάκελο, βάζεις ./ μπροστά:  ./' + exe); SFX.err(); }
+      else runFile(exe, true);
+      return after();
+    }
+    SFX.err();
+    print(C(c0 + ': η εντολή δεν βρέθηκε', 'Το «' + c0 + '» δεν αναγνωρίζεται ως εντολή.'), 'err');
+    const near = Object.keys(ALIAS).filter(a => (S.os === 'win' ? !NIXC.includes(a) : !WINC.includes(a))).map(a => [lev(low, a), a]).sort((a, b) => a[0] - b[0])[0];
+    if (near && near[0] <= 2) print('Μήπως εννοείς: ' + near[1] + ' ;', 'dim');
+    else print('Γράψε help για τις εντολές.', 'dim');
+    return after();
+  }
+  if (S.os === 'nix' && WINC.includes(low)) print('(«' + low + '» είναι εντολή των Windows· στο Linux/Mac: ' + OTHER[low] + ')', 'dim');
+  if (S.os === 'win' && NIXC.includes(low)) print('(«' + low + '» είναι εντολή του Linux/Mac· στα Windows: ' + OTHER[low] + ')', 'dim');
+  const args = tk.slice(1);
+  CMD[cmd](args.filter(a => !/^-\w/.test(a)), args);
+  after();
+}
+function after() { react(); progress(); renderIn(); }
+function findExe(name) {
+  const w = walk(cwd); if (!w) return null;
+  for (const n of [name, name + '.bat', name + '.sh']) { const [k, node] = child(w.n, n); if (node && node.x) return k; }
+  return null;
+}
+function runFile(p, quiet) {
+  const parts = parsePath(p), w = walk(parts);
+  if (!w) { print(p + ': δεν υπάρχει τέτοιο αρχείο', 'err'); SFX.err(); return; }
+  if (w.n.d) { print(p + ': είναι φάκελος, όχι πρόγραμμα', 'err'); return; }
+  if (!w.n.x) { print(p + ': δεν είναι πρόγραμμα (δεν τρέχει)', 'err'); bitSay('Τρέχουν μόνο τα προγράμματα, εδώ τα ' + C('.sh', '.bat') + '. Τα άλλα αρχεία τα διαβάζεις με ' + C('cat', 'type') + '.'); return; }
+  EXE[w.n.x]();
+}
+function need(args, n, usage) { if (args.length >= n) return true; print('Λείπει κάτι. Γράψε: ' + usage, 'err'); SFX.err(); return false; }
+function resolveOrErr(p) { const w = walk(parsePath(p)); if (!w) { print(p + ': δεν υπάρχει (έλεγξε το όνομα με ' + C('ls', 'dir') + ')', 'err'); SFX.err(); } return w; }
+const CMD = {
+  ls(a) {
+    const w = a[0] ? resolveOrErr(a[0]) : walk(cwd); if (!w) return;
+    if (!w.n.d) { print(w.names[w.names.length - 1]); return; }
+    const ks = Object.keys(w.n.d).sort((x, y) => (!!w.n.d[y].d - !!w.n.d[x].d) || x.localeCompare(y));
+    if (S.os === 'win') {
+      print(' Φάκελος: ' + shown(w.names), 'dim');
+      print(ks.map(k => w.n.d[k].d ? '&lt;DIR&gt;        <span class="dirn">' + esc(k) + '</span>' : ('' + txt(w.n.d[k]).length).padStart(9) + '    <span class="' + (w.n.d[k].x ? 'exe' : '') + '">' + esc(k) + '</span>').join('\n') || '(άδειος)', 'cmd', true);
+    } else print(ks.map(k => w.n.d[k].d ? '<span class="dirn">' + esc(k) + '/</span>' : '<span class="' + (w.n.d[k].x ? 'exe' : '') + '">' + esc(k) + '</span>').join('   ') || '(άδειος)', 'cmd', true);
+    const at = w.names.join('/').toLowerCase();
+    if (at === '') F.ls1 = 1;
+    if (at === 'net/door-b') F.lsDoor = 1;
+  },
+  cd(a) {
+    if (!a[0]) { if (S.os === 'win') print(shown(walk(cwd).names)); else cwd = []; return; }
+    const w = resolveOrErr(a[0]); if (!w) return;
+    if (!w.n.d) { print(a[0] + ': δεν είναι φάκελος', 'err'); return; }
+    cwd = w.names;
+    const at = cwd.join('/').toLowerCase();
+    if (at === 'net' && !F.cdNet && S.room === 'B') { F.cdNet = 1; bitSay('Αυτές είναι οι συσκευές κοντά μας. Η πόρτα λέγεται door-b. Μπες και σε αυτόν τον φάκελο.'); }
+    if (at === 'net/door-b') F.cdDoor = 1;
+  },
+  pwd() { print(shown(walk(cwd).names)); },
+  cat(a) {
+    if (!need(a, 1, C('cat αρχείο', 'type αρχείο'))) return;
+    for (const p of a.flatMap(expand)) {
+      const w = resolveOrErr(p); if (!w) continue;
+      if (w.n.d) { print(p + ': είναι φάκελος· μπες με cd ή δες τι έχει με ' + C('ls', 'dir'), 'err'); continue; }
+      print(txt(w.n));
+      const nm = w.names[w.names.length - 1].toLowerCase();
+      if (nm === 'readme.txt' && w.names.length === 1) F.readme = 1;
+      if (nm === 'lock.cfg' && w.names.join('/').toLowerCase() === 'net/door-b/lock.cfg') F.lock = 1;
+    }
+  },
+  cp(a) { copyMove(a, false); },
+  mv(a) { copyMove(a, true); },
+  rm(a) {
+    if (!need(a, 1, C('rm αρχείο', 'del αρχείο'))) return;
+    const list = a.flatMap(expand);
+    if (!list.length) print('Δεν βρέθηκε κανένα αρχείο.', 'err');
+    for (const p of list) {
+      const w = resolveOrErr(p); if (!w) continue;
+      if (w.n.d) { print(p + ': είναι φάκελος (τους φακέλους δεν τους σβήνουμε εδώ)', 'err'); continue; }
+      const parent = walk(w.names.slice(0, -1)).n, nm = w.names[w.names.length - 1];
+      if (w.n.log) { logAlarm('rm'); continue; }
+      if (w.n.core) { print(nm + ': πρόσβαση αρνήθηκε', 'err'); SFX.err(); continue; }
+      if (!w.n.rm) { print(nm + ': προστατευμένο', 'err'); bitSay('Όχι αυτό! Το χρειαζόμαστε.'); SFX.err(); continue; }
+      delete parent.d[nm];
+      print('σβήστηκε: ' + nm, 'dim');
+      if (w.n.tk) duelTracker();
+      if (w.n.sh) duelShield();
+    }
+  },
+  mkdir(a) {
+    if (!need(a, 1, 'mkdir όνομα')) return;
+    const parts = parsePath(a[0]), par = walk(parts.slice(0, -1));
+    if (!par || !par.n.d) { print('δεν υπάρχει ο φάκελος για να τον φτιάξω εκεί', 'err'); return; }
+    if (child(par.n, parts[parts.length - 1])[1]) { print('υπάρχει ήδη', 'err'); return; }
+    par.n.d[parts[parts.length - 1]] = { d: {} }; print('φτιάχτηκε ο φάκελος ' + parts[parts.length - 1], 'dim');
+  },
+  touch(a) {
+    if (!need(a, 1, 'touch όνομα')) return;
+    const parts = parsePath(a[0]), par = walk(parts.slice(0, -1));
+    if (!par || !par.n.d) { print('δεν υπάρχει αυτός ο φάκελος', 'err'); return; }
+    if (!child(par.n, parts[parts.length - 1])[1]) par.n.d[parts[parts.length - 1]] = { t: '', rm: 1 };
+  },
+  echo(a, all) {
+    const i = all.findIndex(t => t === '>' || t === '>>');
+    if (i < 0) { print(all.join(' ')); return; }
+    const text = all.slice(0, i).join(' '), op = all[i], target = all[i + 1];
+    if (!target) { print('Μετά το ' + op + ' γράψε σε ποιο αρχείο.', 'err'); return; }
+    const parts = parsePath(target), par = walk(parts.slice(0, -1));
+    if (!par || !par.n.d) { print(target + ': δεν υπάρχει αυτός ο φάκελος', 'err'); return; }
+    const nm = parts[parts.length - 1], [k, node] = child(par.n, nm);
+    if (node && node.d) { print(target + ': είναι φάκελος', 'err'); return; }
+    if (node && node.x) { print(target + ': είναι πρόγραμμα, καλύτερα να μην το πειράξουμε', 'err'); return; }
+    if (node && node.log && op === '>') { logAlarm('over'); return; }
+    if (op === '>' || !node) par.n.d[k || nm] = Object.assign(node || { rm: 1 }, { t: text, gen: undefined });
+    else { node.t = (txt(node).replace(/\n*$/, '') + '\n' + text); delete node.gen; }
+    print('γράφτηκε στο ' + (k || nm), 'dim');
+    if (node && node.log && op === '>>') {
+      if (/gls-07/i.test(text)) { F.fake = 1; SFX.ok(); }
+      else bitSay('Πρόσθεσες γραμμή, αλλά χωρίς το GLS-07 οι φρουροί δεν θα καταλάβουν ότι είναι για εμάς.');
+    }
+  },
+  grep(a) {
+    if (!need(a, 2, C('grep λέξη αρχείο', 'findstr λέξη αρχείο'))) return;
+    const word = a[0], re = new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig');
+    for (const p of a.slice(1).flatMap(expand)) {
+      const w = resolveOrErr(p); if (!w) continue;
+      if (w.n.d) { print(p + ': είναι φάκελος', 'err'); continue; }
+      const hits = txt(w.n).split('\n').filter(l => l.toLowerCase().includes(word.toLowerCase()));
+      print(hits.length ? hits.map(l => esc(l).replace(re, x => '<mark>' + x + '</mark>')).join('\n') : '(καμία γραμμή με «' + esc(word) + '»)', hits.length ? 'cmd' : 'dim', true);
+      F.grep = 1;
+    }
+  },
+  edit(a) {
+    if (!need(a, 1, C('nano αρχείο', 'notepad αρχείο'))) return;
+    const parts = parsePath(a[0]), par = walk(parts.slice(0, -1));
+    if (!par || !par.n.d) { print(a[0] + ': δεν υπάρχει αυτός ο φάκελος', 'err'); return; }
+    let [k, node] = child(par.n, parts[parts.length - 1]);
+    if (node && node.d) { print(a[0] + ': είναι φάκελος', 'err'); return; }
+    if (!node) { k = parts[parts.length - 1]; node = par.n.d[k] = { t: '', rm: 1 }; }
+    openEditor(node, k);
+  },
+  clear() { $('tout').innerHTML = ''; },
+  help() {
+    const rows = [['δείχνει τα αρχεία', 'ls', 'dir'], ['μπαίνει σε φάκελο · πίσω', 'cd φάκελος · cd ..', 'cd φάκελος · cd ..'], ['διαβάζει αρχείο', 'cat αρχείο', 'type αρχείο'],
+      ['τρέχει πρόγραμμα', './όνομα.sh', 'όνομα.bat'], ['αντιγράφει', 'cp από πού', 'copy από πού'], ['μετακινεί', 'mv από πού', 'move από πού'],
+      ['σβήνει', 'rm αρχείο', 'del αρχείο'], ['ψάχνει λέξη', 'grep λέξη αρχείο', 'findstr λέξη αρχείο'], ['επεξεργάζεται', 'nano αρχείο', 'notepad αρχείο'],
+      ['γράφει σε αρχείο', 'echo κείμενο >> αρχείο', 'echo κείμενο >> αρχείο'], ['καθαρίζει την οθόνη', 'clear', 'cls'], ['βοήθεια από τον Bit', 'bit', 'bit'], ['κλείνει τα γυαλιά', 'exit', 'exit']];
+    print('ΕΝΤΟΛΕΣ (' + C('Linux / Mac', 'Windows') + ')', 'ok');
+    print(rows.map(r => C(r[1], r[2]).padEnd(26) + r[0]).join('\n'));
+    print('Tab: συμπληρώνει τα ονόματα · *: όλα τα αρχεία (π.χ. ' + C('mv data/* safe', 'move data\\* safe') + ')', 'dim');
+  },
+  hint() { hint(); },
+  exit() { closeTerm(); },
+  whoami() { print(S.name + ' (GLS-07)'); },
+  run(a) { if (need(a, 1, 'bash όνομα.sh')) runFile(a[0]); },
+};
+function copyMove(a, move) {
+  const name = move ? C('mv', 'move') : C('cp', 'copy');
+  if (!need(a, 2, name + ' από-πού πού')) return;
+  const dst = a[a.length - 1], srcs = a.slice(0, -1).flatMap(expand);
+  if (!srcs.length) { print('Δεν βρέθηκε κανένα αρχείο.', 'err'); SFX.err(); return; }
+  const dParts = parsePath(dst), dw = walk(dParts);
+  for (const p of srcs) {
+    const w = resolveOrErr(p); if (!w) continue;
+    if (w.n.d) { print(p + ': είναι φάκελος· εδώ μετακινούμε μόνο αρχεία', 'err'); continue; }
+    const srcName = w.names[w.names.length - 1];
+    let into, nm;
+    if (dw && dw.n.d) { into = dw.n; nm = srcName; }
+    else { const par = walk(dParts.slice(0, -1)); if (!par || !par.n.d) { print(dst + ': δεν υπάρχει τέτοιος φάκελος', 'err'); SFX.err(); return; } into = par.n; nm = dParts[dParts.length - 1]; }
+    const srcPar = walk(w.names.slice(0, -1)).n;
+    if (into === srcPar && nm.toLowerCase() === srcName.toLowerCase()) { print('είναι ήδη εκεί', 'dim'); continue; }
+    if (into.d[nm] && into.d[nm].d) { print(nm + ': υπάρχει φάκελος με αυτό το όνομα', 'err'); continue; }
+    into.d[nm] = move ? w.n : Object.assign(JSON.parse(JSON.stringify(w.n)), { rm: 1 });
+    if (move) delete srcPar.d[srcName];
+    print((move ? 'μετακινήθηκε: ' : 'αντιγράφηκε: ') + srcName + ' → ' + (dw && dw.n.d ? shown(dw.names) : nm), 'dim');
+  }
+}
+function complete() {
+  const tok = /(\S*)$/.exec(line)[1], first = !line.slice(0, line.length - tok.length).trim();
+  const norm = tok.replace(/\\/g, '/'), i = norm.lastIndexOf('/'), dirPart = norm.slice(0, i + 1), pre = norm.slice(i + 1).toLowerCase();
+  let names;
+  if (first && !dirPart) names = Object.keys(ALIAS).filter(a => S.os === 'win' ? !NIXC.includes(a) : !WINC.includes(a)).map(a => [a, ' ']);
+  else {
+    const w = walk(parsePath(dirPart || '.')); if (!w || !w.n.d) return;
+    const sep = tok.includes('\\') || (S.os === 'win' && !tok.includes('/')) ? '\\' : '/';
+    names = Object.keys(w.n.d).map(k => [k, w.n.d[k].d ? sep : ' ']);
+  }
+  const hits = names.filter(([k]) => k.toLowerCase().startsWith(pre));
+  if (!hits.length) return;
+  const base = tok.slice(0, tok.length - (norm.length - i - 1));
+  if (hits.length === 1) { line = line.slice(0, line.length - tok.length) + base + hits[0][0] + hits[0][1]; return; }
+  let cp = hits[0][0];
+  for (const [k] of hits) while (!k.toLowerCase().startsWith(cp.toLowerCase())) cp = cp.slice(0, -1);
+  if (cp.length > pre.length) line = line.slice(0, line.length - tok.length) + base + cp;
+  else print(hits.map(h => h[0]).join('   '), 'dim');
+}
+
+// ---------------- επεξεργαστής (nano / Σημειωματάριο)
+let ED = null;
+function openEditor(node, name) {
+  ED = { node, name, lines: txt(node).split('\n'), cur: 0, dirty: false, undo: [], quit: false };
+  $('editor').classList.remove('hidden');
+  $('edHead').textContent = C('GNU nano · ' + name, 'Σημειωματάριο · ' + name);
+  $('edFoot').textContent = C('↑↓ γραμμή · Delete ή Ctrl+K σβήνει τη γραμμή · Ctrl+Z επαναφορά · Ctrl+S αποθήκευση · Esc έξοδος',
+    '↑↓ γραμμή · Delete σβήνει τη γραμμή · Ctrl+Z αναίρεση · Ctrl+S αποθήκευση · Esc έξοδος');
+  $('edMsg').textContent = '';
+  renderEd(); renderIn();
+}
+function renderEd() {
+  const b = $('edBody'); b.innerHTML = '';
+  ED.lines.forEach((l, i) => { const d = document.createElement('div'); if (i === ED.cur) d.className = 'on'; d.innerHTML = '<span class="n">' + (i + 1) + '</span>' + esc(l); b.appendChild(d); });
+  const on = b.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  $('edHead').textContent = C('GNU nano · ', 'Σημειωματάριο · ') + ED.name + (ED.dirty ? '  (αλλαγμένο)' : '');
+}
+function edKey(e) {
+  const k = e.key, ctl = e.ctrlKey || e.metaKey;
+  e.preventDefault();
+  if (k === 'ArrowUp') ED.cur = Math.max(0, ED.cur - 1);
+  else if (k === 'ArrowDown') ED.cur = Math.min(ED.lines.length - 1, ED.cur + 1);
+  else if (k === 'PageUp') ED.cur = Math.max(0, ED.cur - 10);
+  else if (k === 'PageDown') ED.cur = Math.min(ED.lines.length - 1, ED.cur + 10);
+  else if (k === 'Home') ED.cur = 0;
+  else if (k === 'End') ED.cur = ED.lines.length - 1;
+  else if (k === 'Delete' || k === 'Backspace' || (ctl && e.code === 'KeyK')) {
+    if (!ED.lines.length || (ED.lines.length === 1 && !ED.lines[0])) return;
+    ED.undo.push([ED.cur, ED.lines[ED.cur]]); ED.lines.splice(ED.cur, 1);
+    if (!ED.lines.length) ED.lines.push('');
+    ED.cur = Math.min(ED.cur, ED.lines.length - 1); ED.dirty = true; ED.quit = false; beep(300, .05, 'square', .02);
+  } else if (ctl && (e.code === 'KeyZ' || e.code === 'KeyU')) {
+    const u = ED.undo.pop(); if (u) { ED.lines.splice(u[0], 0, u[1]); ED.cur = u[0]; ED.dirty = true; }
+  } else if (ctl && (e.code === 'KeyS' || e.code === 'KeyO')) {
+    ED.node.t = ED.lines.join('\n'); delete ED.node.gen; ED.dirty = false; ED.quit = false;
+    $('edMsg').textContent = 'Αποθηκεύτηκε.';
+    if (ED.node.log) checkLog(ED.node);
+    SFX.key();
+  } else if (k === 'Escape' || (ctl && e.code === 'KeyX')) {
+    if (ED.dirty && !ED.quit) { ED.quit = true; $('edMsg').textContent = 'Δεν αποθήκευσες! Ctrl+S για αποθήκευση, ή ξανά Esc για έξοδο χωρίς αποθήκευση.'; SFX.err(); }
+    else { ED = null; $('editor').classList.add('hidden'); print('(έκλεισε ο επεξεργαστής)', 'dim'); after(); return; }
+  }
+  renderEd();
+}
+function checkLog(node) {
+  const ours = LOG.filter(l => l.includes('GLS-07')), others = LOG.filter(l => !l.includes('GLS-07'));
+  let cur = node.t.split('\n');
+  const missing = others.filter(l => !cur.includes(l));
+  if (missing.length) {
+    F.logMistake = 1;
+    const extra = cur.filter(l => l && !LOG.includes(l));
+    node.t = LOG.filter(l => !ours.includes(l) || cur.includes(l)).concat(extra).join('\n');
+    ED.lines = node.t.split('\n'); ED.cur = Math.min(ED.cur, ED.lines.length - 1);
+    const m = 'Bit: Ωχ! Έσβησες ' + missing.length + ' γραμμή/ές που ΔΕΝ ήταν δικές μας. Ο διαχειριστής θα το καταλάβει! Τις έβαλα πίσω: σβήσε ΜΟΝΟ όσες λένε GLS-07.';
+    $('edMsg').textContent = m; print(m, 'bit'); SFX.err(); return;
+  }
+  const left = ours.filter(l => cur.includes(l)).length;
+  if (left) { $('edMsg').textContent = 'Bit: Μένουν ακόμα ' + left + ' γραμμές με GLS-07.'; return; }
+  if (!F.logsClean) { F.logsClean = 1; $('edMsg').textContent = 'Bit: Καθαρό! Καμία γραμμή GLS-07. Πάτα Esc για να βγεις.'; SFX.ok(); }
+}
+function logAlarm(kind) {
+  F.logMistake = F.logMistake || kind === 'rm';
+  SFX.alarm();
+  if (kind === 'rm') { print('ΣΥΝΑΓΕΡΜΟΣ: το access.log εξαφανίστηκε!', 'big'); bitSay('Ουφ, το επανέφερα αμέσως! Αν σβήσουμε ΟΛΟ το αρχείο, ο διαχειριστής θα δει ότι λείπει και θα καταλάβει ότι κάποιος μπήκε. Σβήνουμε μόνο τις δικές μας γραμμές, με ' + C('nano', 'notepad') + '.'); }
+  else bitSay('Στοπ! Με ΕΝΑ > σβήνεται όλο το αρχείο και μένει μόνο αυτό που γράφεις. Για να ΠΡΟΣΘΕΣΕΙΣ μια γραμμή στο τέλος θέλει ΔΥΟ: >>. Δεν άλλαξα τίποτα, δοκίμασε ξανά.');
+}
+
+// ---------------- μονομαχία
+let D = null;
+const NODES = ['SERVER', 'ROUTER', 'ΚΑΜΕΡΑ', 'ΔΙΑΔΡΟΜΟΣ', 'ΠΟΡΤΑ', 'ΕΣΥ'];
+const inDir = (dir, n) => !!(S.fs.d[dir] && child(S.fs.d[dir], n)[1]);
+function startDuel(retry) {
+  const fs = S.fs.d;
+  fs.data = fs.data || { d: {} }; fs.safe = fs.safe || { d: {} };
+  DF.forEach(n => { removeEverywhere(n); fs.data.d[n] = { t: DATA[n], df: 1 }; });
+  fs.bot = { d: { 'tracker.log': { t: 'ΙΧΝΗΛΑΤΗΣΗ: GLS-07 …', rm: 1, tk: 1 }, 'shield.sys': { t: 'ΑΣΠΙΔΑ ΕΝΕΡΓΗ', rm: 1, sh: 1 }, 'core.sys': { t: 'ΠΥΡΗΝΑΣ ΦΥΛΑΚΑ-01', core: 1 } } };
+  fs['nani' + ext()] = { x: 'nani', gen: 'exe' };
+  D = { node: 0, prog: 0, steal: 0, regen: 0, stolen: [], wait: true, running: false, over: null };
+  openTerm(true); $('tout').innerHTML = '';
+  if (retry) print('──────── ΞΑΝΑ ────────', 'dim');
+  const tr = $('dTrace'); tr.innerHTML = '';
+  NODES.forEach((n, i) => { if (i) tr.insertAdjacentHTML('beforeend', '<div class="link"><i></i></div>'); tr.insertAdjacentHTML('beforeend', '<div class="node' + (i === 5 ? ' you' : '') + '">' + n + '</div>'); });
+  $('duel').classList.remove('hidden');
+  $('dMode').textContent = S.calm ? '(Ήρεμο)' : '';
+  print('Bit ▸ Ο φύλακας ψάχνει πού είμαστε (κόκκινη γραμμή) και κλέβει ό,τι βρει στον φάκελο data. Το σχέδιο:', 'bit');
+  print('  1) Κρύψε τα αρχεία στον φάκελο safe:     ' + C('mv data/notes.txt safe', 'move data\\notes.txt safe') + '   (ή όλα μαζί: ' + C('mv data/* safe', 'move data\\* safe') + ')', 'bit');
+  print('  2) Αν το ίχνος πλησιάζει, σβήσε το δικό του αρχείο:   ' + C('rm bot/tracker.log', 'del bot\\tracker.log'), 'bit');
+  print('  3) Ρίξε την ασπίδα του:                  ' + C('rm bot/shield.sys', 'del bot\\shield.sys'), 'bit');
+  print('  4) Τρέξε το νανούρισμα που σου έφτιαξα:  ' + C('./nani.sh', 'nani.bat'), 'bit');
+  print('Πάτα Enter για να ξεκινήσει η μονομαχία!', 'sys');
+  renderIn();
+}
+const nodeMs = () => S.calm ? 17000 : 10000, stealMs = () => S.calm ? 24000 : 13000;
+function duelTick(dt) {
+  if (!D || !D.running) return;
+  D.prog += dt / nodeMs();
+  if (D.prog >= 1) {
+    D.prog = 0; D.node++; SFX.alarm();
+    if (D.node >= 5) return duelLose('Ο ΦΥΛΑΚΑΣ ΣΕ ΕΝΤΟΠΙΣΕ!');
+    if (D.node === 3) print('Bit ▸ Πλησιάζει! Σβήσε το tracker.log του!', 'bit');
+  }
+  const exposed = DF.filter(n => inDir('data', n));
+  if (exposed.length) {
+    D.steal += dt;
+    if (D.steal >= stealMs()) {
+      D.steal = 0; const n = exposed[Math.floor(Math.random() * exposed.length)];
+      delete S.fs.d.data.d[n]; D.stolen.push(n); SFX.steal();
+      print('ΦΥΛΑΚΑΣ-01 ▸ Πήρα το ' + n + '!', 'err');
+      if (D.stolen.length >= DF.length) return duelLose('Ο ΦΥΛΑΚΑΣ ΠΗΡΕ ΟΛΑ ΤΑ ΑΡΧΕΙΑ!');
+    }
+  } else D.steal = 0;
+  if (D.regen > 0) { D.regen -= dt; if (D.regen <= 0) { S.fs.d.bot.d['tracker.log'] = { t: 'ΙΧΝΗΛΑΤΗΣΗ: GLS-07 …', rm: 1, tk: 1 }; print('ΦΥΛΑΚΑΣ-01 ▸ Ξανάφτιαξα το tracker.log.', 'err'); } }
+}
+function duelTracker() {
+  if (!D) return;
+  const was = D.node; D.node = Math.max(0, D.node - 2); D.prog = 0; D.regen = 11000;
+  print('Το ίχνος γύρισε πίσω: ' + NODES[was] + ' → ' + NODES[D.node], 'ok'); SFX.ok();
+}
+function duelShield() { if (!D) return; print('ΑΣΠΙΔΑ ΦΥΛΑΚΑ: ΕΚΤΟΣ', 'ok'); SFX.ok(); bitSay('Η ασπίδα έπεσε! Τώρα το νανούρισμα: ' + C('./nani.sh', 'nani.bat')); }
+function duelLose(msg) {
+  D.running = false; D.over = msg; SFX.err();
+  print(msg, 'big'); print('Πάτα Enter για να ξαναπροσπαθήσεις.', 'sys');
+}
+function duelUI() {
+  if (!D) return;
+  const nodes = $('dTrace').querySelectorAll('.node'), links = $('dTrace').querySelectorAll('.link i');
+  nodes.forEach((n, i) => { n.className = 'node' + (i === 5 ? ' you' : '') + (i < D.node ? ' hit' : '') + (i === D.node && D.running ? ' now' : ''); });
+  links.forEach((l, i) => { l.style.width = (i < D.node ? 100 : i === D.node ? D.prog * 100 : 0) + '%'; });
+  const sh = !!(S.fs.d.bot && S.fs.d.bot.d['shield.sys']), tk = !!(S.fs.d.bot && S.fs.d.bot.d['tracker.log']);
+  $('dShield').textContent = 'ΑΣΠΙΔΑ: ' + (sh ? 'ΕΝΕΡΓΗ' : 'ΕΚΤΟΣ');
+  $('dShield').style.color = sh ? '#ff4d4d' : '#5dff9a';
+  $('dTrack').textContent = 'tracker.log: ' + (tk ? 'ναι' : 'σβησμένο (' + Math.ceil(D.regen / 1000) + 's)');
+  const exposed = DF.some(n => inDir('data', n));
+  $('dFiles').innerHTML = 'Τα αρχεία της Δανάης: ' + DF.map(n => {
+    const st = D.stolen.includes(n) ? 'gone' : inDir('data', n) ? 'exp' : 'safe';
+    return '<span class="chip ' + st + '">' + n + ' · ' + { gone: 'ΚΛΑΠΗΚΕ', exp: 'ΕΚΤΕΘΕΙΜΕΝΟ', safe: 'ΑΣΦΑΛΕΣ' }[st] + '</span>';
+  }).join('') + (exposed ? ' επόμενη κλοπή <span class="sbar"><i style="width:' + (D.steal / stealMs() * 100) + '%"></i></span>' : '');
+}
+function duelHints() {
+  if (!D || D.wait || D.over) return ['Πάτα Enter.', 'Πάτα Enter για να ξεκινήσει.', 'Πάτα Enter.'];
+  const exposed = DF.filter(n => inDir('data', n)), sh = S.fs.d.bot.d['shield.sys'], tk = S.fs.d.bot.d['tracker.log'];
+  if (D.node >= 3 && tk) return ['Το ίχνος πλησιάζει!', 'Αν σβήσεις το tracker.log του φύλακα, το ίχνος γυρίζει πίσω.', C('rm bot/tracker.log', 'del bot\\tracker.log')];
+  if (exposed.length) return ['Ο φύλακας κλέβει ό,τι βρίσκει στον φάκελο data.', 'Μετακίνησε τα αρχεία στον φάκελο safe. Με το * μετακινούνται όλα μαζί!', C('mv data/* safe', 'move data\\* safe')];
+  if (sh) return ['Το νανούρισμά μου δεν περνά την ασπίδα του.', 'Η ασπίδα είναι το αρχείο shield.sys στον φάκελο bot. Σβήσ’ το!', C('rm bot/shield.sys', 'del bot\\shield.sys')];
+  return ['Η ασπίδα έπεσε!', 'Τρέξε το πρόγραμμα nani που σου έφτιαξα.', C('./nani.sh', 'nani.bat')];
+}
+const EXE = {
+  bit() {
+    if (F.bit) { print('Ο Bit τρέχει ήδη!', 'bit'); return; }
+    printSeq([['Φόρτωση Bit ', 'dim'], ['██████░░░░  60%', 'ok'], ['██████████ 100%', 'ok'], ['Μπιπ!', 'bit']], 450, () => {
+      F.bit = 1; SFX.ok();
+      S.fs.d.data = { d: {} }; DF.forEach(n => S.fs.d.data.d[n] = { t: DATA[n] });
+      S.fs.d.safe = { d: {} }; S.fs.d.items = { d: {} };
+      bitSay('Γεια σου! Είμαι ο Bit, ο βοηθός των γυαλιών.');
+      bitSay('Περίμενε… Εσύ είσαι {ο|η} {name}! Η Δανάη μού έλεγε συνέχεια για σένα.');
+      bitSay('Η τελευταία μου ανάμνηση: φωνές, καπνός, και η Δανάη να μου λέει «κρύψου στα γυαλιά».');
+      bitSay('Θα σε βοηθήσω να τη βρούμε. Θα σου μαθαίνω εντολές και θα σου λέω τι να κάνουμε. Αν κολλήσεις, πάτα H (ή F1 εδώ μέσα).');
+      bitSay('Έσωσα και τα αρχεία της στον φάκελο data. Τα κρατάμε σαν θησαυρό!');
+      after();
+    });
+  },
+  nani() {
+    if (!D) { print('Δεν υπάρχει ρομπότ για νανούρισμα εδώ.', 'dim'); return; }
+    if (D.wait) { print('Πρώτα πάτα Enter για να ξεκινήσει η μονομαχία.', 'sys'); return; }
+    if (S.fs.d.bot.d['shield.sys']) { print('ΑΠΟΡΡΙΦΘΗΚΕ: η ασπίδα (shield.sys) είναι ενεργή!', 'err'); SFX.err(); bitSay('Πρώτα πρέπει να πέσει η ασπίδα: ' + C('rm bot/shield.sys', 'del bot\\shield.sys')); return; }
+    D.running = false;
+    const stolen = D.stolen.slice();
+    printSeq([['nani: στέλνω νανούρισμα στον ΦΥΛΑΚΑ-01 …', 'dim'], ['♪ ♫ ♪ ♫ ♪', 'bit'], ['ΦΥΛΑΚΑΣ-01: ΥΠΝΟΣ … Ζζζ', 'ok']], 600, () => {
+      F.duel1 = 1; F.duelClean = !stolen.length;
+      delete S.fs.d.bot; delete S.fs.d['nani' + ext()];
+      DF.forEach(n => { const f = child(S.fs.d.safe, n)[1]; if (f) delete f.df; });
+      D = null; $('duel').classList.add('hidden'); SFX.ok();
+      bitSay(stolen.length ? 'Τον κοιμίσαμε! Μας πήρε όμως: ' + stolen.join(', ') + '. Θα τα πάρουμε πίσω όταν βρούμε την ΟΦΙΣ.' : 'Τον κοιμίσαμε, και δεν μας πήρε ΤΙΠΟΤΑ! Είσαι φοβερ{ός|ή}!');
+      after();
+    });
+  },
+};
+function react() {
+  const db = S.devices.B && S.devices.B.d['door-b'];
+  if (db && !F.doorB && child(db, 'keycard.key')[1]) { F.doorB = 1; SFX.open(); print('ΠΟΡΤΑ door-b: ΑΝΟΙΧΤΗ', 'ok'); }
+}
+
+// ---------------- βοήθεια του Bit (3 βήματα)
+let hintLvl = 0;
+function hint() {
+  const st = STEPS[S.step]; if (!st) return;
+  if (D) { const h = duelHints(); bitSay(h[1] + '  Γράψε: ' + h[2]); return; }
+  const h = st.hints(), lvl = Math.min(hintLvl, 2);
+  hintLvl++; S.hints++;
+  const pre = ['Υπενθύμιση: ', 'Ιδέα: ', 'Κάν’ το έτσι: '][lvl];
+  if (termOpen) print((F.bit ? 'Bit ▸ ' : '') + pre + h[lvl] + (lvl < 2 ? '   (ξανά F1 για περισσότερα)' : ''), F.bit ? 'bit' : 'sys');
+  else say(F.bit ? 'bit' : 'hero', pre + h[lvl] + (lvl < 2 ? '  (Πάτα ξανά H για περισσότερα.)' : ''));
+}
+
+// ---------------- η ιστορία, βήμα-βήμα
+const STEPS = [
+  { goal: 'Μπες στο γραφείο της θείας Δανάης.', start() { say('hero', 'Το γραφείο της θείας είναι πίσω από εκείνο το μεταλλικό ρολό… Πώς ανοίγει;'); },
+    hints: () => ['Το γραφείο είναι πίσω από το μεταλλικό ρολό στη μέση του τοίχου.', 'Η κίτρινη πλάκα στο πάτωμα μάλλον ανοίγει κάτι όταν έχει βάρος πάνω της…', 'Σπρώξε το κιβώτιο (περπάτα πάνω του) μέχρι να σταθεί στην κίτρινη πλάκα. Αν κολλήσει, πάτα R.'],
+    done: () => F.shutterA },
+  { goal: 'Ψάξε το γραφείο της θείας.', start() { say('hero', 'Το ρολό άνοιξε! Ας ψάξω το γραφείο της.'); },
+    hints: () => ['Κάτι γυαλίζει πάνω στο γραφείο.', 'Στάσου ακριβώς κάτω από το γραφείο και κοίτα προς τα πάνω.', 'Πήγαινε κάτω από τη μέση του γραφείου, πάτα ↑ και μετά Enter.'],
+    done: () => F.glasses },
+  { goal: 'Δες τι αρχεία έχουν τα γυαλιά.', start() {
+      print('GLS-07 OS v0.9 · πρωτότυπο Δ. Αλεξίου', 'ok'); print('Μνήμη ............ OK\nΚάμερα ........... OK\nΒοηθός ........... ΔΕΝ ΤΡΕΧΕΙ', 'dim');
+      print('ΟΔΗΓΙΕΣ: Τα γυαλιά έχουν μέσα αρχεία, όπως κάθε υπολογιστής. Για να τα δεις, γράψε  ' + C('ls', 'dir') + '  και πάτα Enter.', 'sys'); },
+    hints: () => ['Οι υπολογιστές κρατούν τα πάντα σε αρχεία. Πρώτα κοιτάμε τι υπάρχει.', C('Η εντολή ls (από το list = λίστα) δείχνει τα αρχεία του φακέλου.', 'Η εντολή dir (από το directory = φάκελος) δείχνει τα αρχεία του φακέλου.'), C('Γράψε  ls  και πάτα Enter.', 'Γράψε  dir  και πάτα Enter.')],
+    done: () => F.ls1 },
+  { goal: 'Διάβασε το readme.txt.', start() { print('ΟΔΗΓΙΕΣ: Το readme σημαίνει «διάβασέ με». Για να διαβάσεις ένα αρχείο:  ' + C('cat readme.txt', 'type readme.txt'), 'sys'); },
+    hints: () => ['Το readme σημαίνει «διάβασέ με».', C('Η cat δείχνει τι γράφει μέσα ένα αρχείο.', 'Η type δείχνει τι γράφει μέσα ένα αρχείο.'), C('cat readme.txt', 'type readme.txt')],
+    done: () => F.readme },
+  { goal: 'Ξύπνα τον βοηθό.', start() { print('ΟΔΗΓΙΕΣ: Κάνε ό,τι λέει το readme.', 'sys'); },
+    hints: () => ['Το readme λέει πώς ξυπνά ο βοηθός.', C('Στο Linux και στο Mac, για να τρέξεις πρόγραμμα του φακέλου, βάζεις ./ μπροστά στο όνομα.', 'Στα Windows ένα πρόγραμμα .bat τρέχει αν γράψεις το όνομά του.'), C('./bit.sh', 'bit.bat')],
+    done: () => F.bit },
+  { goal: 'Πήγαινε στον διάδρομο (πόρτα στον κάτω τοίχο του γραφείου).', start() {
+      bitSay('Ξεκλείδωσα την πόρτα του γραφείου. Πάτα Esc για να κλείσεις τα γυαλιά και πάμε στον διάδρομο.');
+      bitSay('Τα γυαλιά τα ανοίγεις ξανά όποτε θες με το G.'); },
+    hints: () => ['Η πόρτα είναι στον κάτω τοίχο του γραφείου.', 'Κλείσε τα γυαλιά με Esc και περπάτα με τα βελάκια.', 'Πήγαινε στην πόρτα κάτω, στη μέση του γραφείου, και περπάτα μέσα της.'],
+    done: () => S.room === 'B' },
+  { goal: 'Μπες με τα γυαλιά στον φάκελο της πόρτας.', start() {
+      bitSay('Βλέπεις την πόρτα δεξιά; Είναι ηλεκτρονική και κλειδωμένη.');
+      bitSay('Τα γυαλιά βλέπουν τις συσκευές γύρω μας: είναι στον φάκελο net. Άνοιξε τα γυαλιά (G) και μπες στον φάκελο της πόρτας.'); },
+    hints: () => ['Οι συσκευές κοντά μας είναι στον φάκελο net.', 'Με την cd (change directory = άλλαξε φάκελο) μπαίνεις σε φάκελο. Πρώτα cd net, μετά cd door-b. Ή μονομιάς. Με cd .. γυρίζεις πίσω.', C('cd net/door-b', 'cd net\\door-b')],
+    done: () => F.cdDoor },
+  { goal: 'Μάθε πώς ανοίγει η πόρτα.', start() { bitSay('Μπήκες στον φάκελο της πόρτας! Δες τι έχει μέσα και διάβασε τις ρυθμίσεις της.'); },
+    hints: () => ['Δες τα αρχεία της πόρτας και διάβασε τις ρυθμίσεις της.', C('ls για να δεις, cat για να διαβάσεις.', 'dir για να δεις, type για να διαβάσεις.'), C('ls  και μετά  cat lock.cfg', 'dir  και μετά  type lock.cfg')],
+    done: () => F.lock },
+  { goal: 'Βρες την κάρτα του φύλακα.', start() {
+      bitSay('Η πόρτα ανοίγει μόνο αν βρει μέσα στον φάκελό της το αρχείο keycard.key: την κάρτα του φύλακα.');
+      bitSay('Είδα μια αποθήκη πάνω αριστερά, με ρολό. Ίσως είναι εκεί! Κλείσε τα γυαλιά (Esc) και ψάξε.'); },
+    hints: () => ['Η αποθήκη πάνω αριστερά έχει ρολό με δύο πλάκες.', 'Χρειάζονται δύο κιβώτια, ένα σε κάθε κίτρινη πλάκα.', 'Σπρώξε το πάνω κιβώτιο δεξιά και μετά κάτω· το κάτω κιβώτιο δεξιά και μετά κάτω. Αν κολλήσει: R.'],
+    done: () => F.keycard },
+  { goal: 'Βάλε την κάρτα στον φάκελο της πόρτας.', start() {
+      bitSay('Τα γυαλιά σκάναραν την κάρτα: τώρα είναι αρχείο, το keycard.key, στον φάκελο items.');
+      bitSay('Πρέπει να μπει ένα αντίγραφο στον φάκελο της πόρτας. Άνοιξε τα γυαλιά (G).'); },
+    hints: () => ['Η πόρτα θέλει το keycard.key μέσα στον φάκελό της, το net/door-b.', C('Η cp (copy = αντέγραψε) θέλει δύο πράγματα: ΤΙ αντιγράφω και ΠΟΥ. Τα γυαλιά ανοίγουν πάντα στον αρχικό φάκελο ~ (αλλιώς: cd ~).', 'Η copy θέλει δύο πράγματα: ΤΙ αντιγράφω και ΠΟΥ. Τα γυαλιά ανοίγουν πάντα στον αρχικό φάκελο C:\\GLASSES (αλλιώς: cd \\).'), C('cp items/keycard.key net/door-b', 'copy items\\keycard.key net\\door-b')],
+    done: () => F.doorB },
+  { goal: 'Πέρνα την πόρτα του διαδρόμου.', start() { bitSay('Μπιπ-μπιπ! Η πόρτα δέχτηκε την κάρτα και άνοιξε!'); bitSay('Πάμε στην αίθουσα του server. Εκεί θα δούμε τι έγινε τη νύχτα της φωτιάς.'); },
+    hints: () => ['Η πόρτα είναι στον δεξιό τοίχο του διαδρόμου.', 'Κλείσε τα γυαλιά (Esc) και περπάτα ως εκεί.', 'Περπάτα δεξιά μέχρι να περάσεις την πόρτα.'],
+    done: () => S.room === 'C' },
+  { goal: 'Νίκησε τον ΦΥΛΑΚΑ-01 πριν σε βρει.', start() {
+      if (S.room !== 'C') return;
+      say('bot', 'ΕΙΣΒΟΛΕΑΣ ΕΝΤΟΠΙΣΤΗΚΕ. ΕΝΑΡΞΗ ΙΧΝΗΛΑΤΗΣΗΣ.');
+      say('bit', 'Ωχ, ένας φύλακας της ΟΦΙΣ! Θα ψάξει πού είμαστε και θα κλέψει τα αρχεία της Δανάης!');
+      say('bit', 'Σου έφτιαξα ένα πρόγραμμα για να τον κοιμίσουμε. Στα γυαλιά, γρήγορα!', () => startDuel()); },
+    hints: duelHints, done: () => F.duel1 },
+  { goal: 'Σβήσε τα ίχνη μας από το access.log του server.', start() {
+      bitSay('Όμως ο server γράφει στο access.log ό,τι γίνεται εδώ μέσα… και εμάς! Τα γυαλιά μας λέγονται GLS-07.');
+      bitSay('Ο server είναι στον φάκελο net/server. Σβήσε ΜΟΝΟ τις δικές μας γραμμές, όχι όλο το αρχείο!'); },
+    hints: () => ['Ο server είναι στον φάκελο net/server. Οι δικές μας γραμμές έχουν μέσα το GLS-07.', C('Με  grep GLS-07 access.log  βλέπεις μόνο τις δικές μας. Με  nano access.log  το ανοίγεις για να σβήσεις γραμμές.', 'Με  findstr GLS-07 access.log  βλέπεις μόνο τις δικές μας. Με  notepad access.log  το ανοίγεις για να σβήσεις γραμμές.'),
+      C('cd net/server   →   nano access.log   →   σβήσε κάθε γραμμή GLS-07 με Delete   →   Ctrl+S   →   Esc', 'cd net\\server   →   notepad access.log   →   σβήσε κάθε γραμμή GLS-07 με Delete   →   Ctrl+S   →   Esc')],
+    done: () => F.logsClean },
+  { goal: 'Άφησε ψεύτικο ίχνος: ότι τα GLS-07 πήγαν στο βουνό.', start() {
+      bitSay('Καθαρό! Κανείς δεν θα ξέρει ότι ήμασταν εδώ.');
+      bitSay('Ιδέα: ας τους στείλουμε να ψάχνουν αλλού! Πρόσθεσε στο τέλος του access.log μια ψεύτικη γραμμή, ότι τα GLS-07 πήγαν στο βουνό (vouno).'); },
+    hints: () => ['Αν οι φρουροί νομίζουν ότι είμαστε αλλού, θα ψάχνουν εκεί.', 'Η echo γράφει κείμενο. Με >> το προσθέτει στο τέλος ενός αρχείου. (Με ΕΝΑ > σβήνει όλο το αρχείο!)', 'Μέσα στον φάκελο net/server γράψε:  echo GLS-07 vouno >> access.log'],
+    done: () => F.fake },
+  { goal: 'Βγες από την έξοδο κάτω δεξιά.', start() {
+      bitSay('Χαχα! Θα ψάχνουν στο βουνό!');
+      bitSay('Στάσου… Κοίτα αυτή τη γραμμή του log:  ' + CLUE);
+      bitSay('Στις 10/12, στις 22:06, ένα φορτηγό της ΟΦΙΣ πήγε στο ΛΙΜΑΝΙ, στην αποθήκη 7. Και φορτίο: Δ. ΑΛΕΞΙΟΥ. Η Δανάη ζει! Εκεί την πήγαν!');
+      bitSay('Ξεκλείδωσα την έξοδο, κάτω δεξιά. Πάμε στο λιμάνι!'); },
+    hints: () => ['Η έξοδος είναι στον δεξιό τοίχο, κάτω.', 'Κλείσε τα γυαλιά (Esc) και περπάτα ως εκεί.', 'Πήγαινε στην κάτω δεξιά γωνία και περπάτα δεξιά.'],
+    done: () => false },
+];
+function setGoal() {
+  const st = STEPS[S.step];
+  $('goalTxt').textContent = $('tgoal').textContent = st ? tx(st.goal) : '';
+  $('goalBit').classList.toggle('hidden', !F.bit);
+}
+function progress() {
+  if (!S || screen !== 'game') return;
+  let moved = false;
+  while (STEPS[S.step] && STEPS[S.step].done()) { S.step++; moved = true; }
+  if (moved) { hintLvl = 0; setGoal(); save(); STEPS[S.step] && STEPS[S.step].start(); }
+}
+
+// ---------------- κόσμος
+let screen = 'title', SCENE = 'title', mv = null, crateMv = null, fadeBusy = false;
+const held = {}; let lastDir = null, queued = null;  // queued: πάτημα όσο ο ήρωας περπατά, για να μη χάνεται
+const tile = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? '#' : ROOMS[S.room].map[y][x];
+function roomState(id) {
+  if (!S.rooms[id]) { const cr = []; ROOMS[id].map.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'B') cr.push([x, y]); })); S.rooms[id] = { crates: cr }; }
+  return S.rooms[id];
+}
+const crateAt = (x, y) => roomState(S.room).crates.findIndex(c => c[0] === x && c[1] === y);
+const botAt = (x, y) => S.room === 'C' && x === 10 && y === 5;
+function passable(x, y) {
+  const c = tile(x, y);
+  if ('.,ogPBxk<'.includes(c)) return !botAt(x, y);
+  if (c === 'S') return !!F[ROOMS[S.room].plate];
+  if (c === 'd') { const L = LINKS[S.room][x + ',' + y]; return !L.flag || !!F[L.flag]; }
+  return false;
+}
+const crateFree = (x, y) => '.,ogPBx'.includes(tile(x, y)) && crateAt(x, y) < 0 && !botAt(x, y);
+const busy = () => !!(MENU || dcur || termOpen || mv || fadeBusy || screen !== 'game');
+function tryMove(dir) {
+  if (busy()) return;
+  S.dir = dir;
+  const [dx, dy] = DIRS[dir], nx = S.px + dx, ny = S.py + dy;
+  const ci = crateAt(nx, ny);
+  if (ci >= 0) {
+    if (!crateFree(nx + dx, ny + dy)) return;
+    const c = roomState(S.room).crates[ci];
+    crateMv = { i: ci, fx: c[0], fy: c[1], t: 0 };
+    c[0] += dx; c[1] += dy; SFX.push();
+  } else if (!passable(nx, ny)) return;
+  mv = { fx: S.px, fy: S.py, t: 0 };
+  S.px = nx; S.py = ny;
+}
+function arrived() {
+  const c = tile(S.px, S.py);
+  if (crateMv) { crateMv = null; checkPlates(); }
+  if (c === 'k' && !F.keycard) {
+    F.keycard = 1; SFX.pick();
+    S.fs.d.items = S.fs.d.items || { d: {} };
+    S.fs.d.items.d['keycard.key'] = { t: 'ΚΑΡΤΑ ΦΥΛΑΚΑ #0451\nπρόσβαση: door-b' };
+    say('hero', 'Η κάρτα του φύλακα!', () => progress());
+  }
+  const L = LINKS[S.room][S.px + ',' + S.py];
+  if (L) go(L);
+}
+function checkPlates() {
+  const R = ROOMS[S.room]; if (!R.plate || F[R.plate]) return;
+  const plates = []; R.map.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'o') plates.push([x, y]); }));
+  if (plates.every(([x, y]) => crateAt(x, y) >= 0)) {
+    F[R.plate] = 1; SFX.open();
+    if (S.room === 'B') bitSay('Το ρολό της αποθήκης άνοιξε!');
+    progress(); save();
+  }
+}
+function go(L) {
+  fadeBusy = true; queued = null; $('fade').style.opacity = 1;
+  later(260, () => {
+    if (L.to === 'END') { endChapter(); return; }
+    S.room = L.to; S.px = L.x; S.py = L.y; S.dir = L.dir;
+    enterRoom();
+    $('fade').style.opacity = 0; later(200, () => { fadeBusy = false; progress(); });
+  });
+}
+function enterRoom() {
+  roomState(S.room);
+  S.devices[S.room] = S.devices[S.room] || { d: {} };
+  S.fs.d.net = S.devices[S.room];
+  const rn = $('roomName'); rn.textContent = ROOMS[S.room].name; rn.style.opacity = 1; later(1800, () => rn.style.opacity = 0);
+  save();
+}
+function facing() { const [dx, dy] = DIRS[S.dir]; return [S.px + dx, S.py + dy]; }
+function interact() {
+  if (busy()) return;
+  const [x, y] = facing(), c = tile(x, y);
+  if (c === 'D' && S.room === 'A' && x === 14 && !F.glasses) {
+    say('hero', 'Τα γυαλιά της θείας! Τα πειραματικά, που έφτιαχνε τόσους μήνες…');
+    say('hero', 'Ας τα φορέσω.');
+    say('nar', 'Μόλις τα φοράς, ένα γαλάζιο φως ανάβει μπροστά στα μάτια σου.', () => { F.glasses = 1; SFX.ok(); openTerm(true); progress(); });
+    return;
+  }
+  if (botAt(x, y)) return say('hero', F.duel1 ? 'Ο ΦΥΛΑΚΑΣ-01 κοιμάται. Ζζζ…' : '…');
+  const L = c === 'd' && LINKS[S.room][x + ',' + y];
+  if (L && L.flag && !F[L.flag]) return bitSay({ bit: 'Ηλεκτρονική κλειδαριά. Χωρίς ρεύμα, δεν ανοίγει…', doorB: 'Κλειδωμένη. Άνοιξε τα γυαλιά (G) και ψάξε στον φάκελο net.', fake: 'Η έξοδος κλειδώνει από τον server.' }[L.flag]);
+  const msg = { r: 'Μπάζα από τη φωτιά.', w: 'Ένα φυτό. Μισοκαμένο, το καημένο.', D: 'Χαρτιά, μισοκαμένα. Τίποτα χρήσιμο.', T: 'Ένας server. Ζεστός ακόμα: δουλεύει!', g: 'Σπασμένα τζάμια. Προσοχή!',
+    t: F.bit ? 'Το τερματικό του server. Με τα γυαλιά τον βρίσκεις στον φάκελο net/server.' : 'Μια οθόνη.', S: 'Ένα μεταλλικό ρολό. Κλειστό.' }[c];
+  if (msg) (F.bit ? bitSay : t => say('hero', t))(msg);
+}
+function resetRoom() {
+  if (busy()) return;
+  const R = ROOMS[S.room];
+  if (!R.plate) return say(F.bit ? 'bit' : 'hero', 'Εδώ δεν υπάρχει κάτι να ξαναστήσω.');
+  if (F[R.plate]) return say(F.bit ? 'bit' : 'hero', 'Το ρολό είναι ήδη ανοιχτό.');
+  delete S.rooms[S.room]; roomState(S.room);
+  const st = { A: [1, 10], B: [1, 10] }[S.room]; S.px = st[0]; S.py = st[1];
+  beep(500, .1, 'triangle', .05, -200);
+}
+
+// ---------------- σχεδίαση
+const hash = (x, y) => (((x * 73856093) ^ (y * 19349663)) >>> 0);
+function R(c, x, y, w, h) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
+function floor(x, y) {
+  const f = ROOMS[S.room].floor, X = x * TS, Y = y * TS;
+  R((x + y) & 1 ? f[0] : f[1], X, Y, 16, 16); R(f[2], X, Y + 15, 16, 1); R(f[2], X + 15, Y, 1, 16);
+}
+function drawTile(c, x, y, now) {
+  const X = x * TS, Y = y * TS, h = hash(x, y);
+  if (c === '#') {
+    const w = ROOMS[S.room].wall, b = tile(x, y + 1);
+    R(w[0], X, Y, 16, 16);
+    if (y < MH - 1 && b !== '#' && b !== 'd') { R(w[1], X, Y + 5, 16, 11); R(w[2], X, Y + 5, 16, 1); R(w[2], X + (h % 2 ? 4 : 11), Y + 8, 1, 6); }
+    else { R(w[2], X + (h % 7), Y + (h % 11), 2, 1); }
+    return;
+  }
+  floor(x, y);
+  switch (c) {
+    case ',': R('#6b6866', X + h % 6, Y + 3 + h % 5, 7, 4); R('#4d4a48', X + 4 + h % 5, Y + 7 + h % 4, 6, 5); R('#7d7975', X + 2, Y + 11, 3, 2); break;
+    case 'r': R('#7a5230', X + 1, Y + 3, 10, 2); R('#6e6a66', X + 2, Y + 7, 6, 6); R('#8a847d', X + 7, Y + 4, 7, 7); R('#5a5652', X + 5, Y + 10, 9, 5); R('#a59e96', X + 8, Y + 5, 3, 2); break;
+    case 'g': R('#e8f4ff', X + 3, Y + 4, 2, 1); R('#bfe3ff', X + 9, Y + 6, 3, 1); R('#e8f4ff', X + 6, Y + 11, 1, 2); R('#bfe3ff', X + 11, Y + 10, 2, 1); break;
+    case 'o': { const on = crateAt(x, y) >= 0; R('#d4a017', X + 1, Y + 1, 14, 14); R(on ? '#3ccf6e' : '#8d98a6', X + 3, Y + 3, 10, 10); break; }
+    case 'S': if (F[ROOMS[S.room].plate]) { R('#8a94a3', X, Y + 1, 16, 1); R('#8a94a3', X, Y + 14, 16, 1); }
+      else { R('#7d8796', X, Y, 16, 16); for (let i = 1; i < 16; i += 3) R('#5f6978', X, Y + i, 16, 1); R('#ff4d4d', X + 7, Y + 7, 2, 2); } break;
+    case 'D': R('#5c3a1a', X + 1, Y + 12, 2, 4); R('#5c3a1a', X + 13, Y + 12, 2, 4); R('#8b5a2b', X, Y + 3, 16, 10); R('#a8743f', X, Y + 3, 16, 3);
+      if (S.room === 'A' && x === 14 && !F.glasses) { const g = '#39d0ff'; R(g, X + 3, Y + 6, 4, 3); R(g, X + 9, Y + 6, 4, 3); R(g, X + 7, Y + 7, 2, 1); R('#0b2a3a', X + 4, Y + 7, 2, 1); R('#0b2a3a', X + 10, Y + 7, 2, 1); if ((now / 400 | 0) % 3 === 0) R('#fff', X + 4, Y + 6, 1, 1); }
+      else if (x % 2) { R('#f1f1e6', X + 3, Y + 6, 5, 4); R('#3d3d3d', X + 9, Y + 4, 5, 5); } else { R('#e8e1cc', X + 6, Y + 5, 6, 5); R('#2b2b2b', X + 7, Y + 7, 3, 1); } break;
+    case 'w': R('#9c5a3c', X + 5, Y + 10, 6, 5); R('#6b7a3a', X + 3, Y + 4, 4, 6); R('#7d6a3a', X + 8, Y + 2, 5, 8); R('#55602e', X + 6, Y + 6, 4, 4); break;
+    case 'T': R('#14171d', X + 1, Y, 14, 16); R('#232831', X + 2, Y + 1, 12, 14);
+      for (let i = 0; i < 4; i++) { R('#0d0f13', X + 3, Y + 2 + i * 3.5, 10, 1); R(((now / 250 + i + x * 3 + y) | 0) % 4 ? '#2ecc71' : '#e74c3c', X + 11, Y + 3 + i * 3.5, 2, 1); } break;
+    case 't': R('#5c3a1a', X + 2, Y + 11, 12, 5); R('#111', X + 2, Y + 1, 12, 10); R('#0e3', X + 3, Y + 2, 10, 8);
+      for (let i = 0; i < 3; i++) R('#063', X + 4, Y + 3 + i * 2, 3 + ((now / 300 + i) | 0) % 6, 1); break;
+    case 'k': if (!F.keycard) { const b = Math.round(Math.sin(now / 250) * 1.5); R('#000a', X + 4, Y + 13, 8, 2); R('#3a86ff', X + 4, Y + 5 + b, 8, 6); R('#fff', X + 4, Y + 7 + b, 8, 1); if ((now / 300 | 0) % 4 === 0) R('#fff', X + 12, Y + 3 + b, 1, 1); } break;
+    case 'd': { const L = LINKS[S.room][x + ',' + y], open = !L.flag || F[L.flag];
+      if (open) { R('#0d1117', X + 1, Y + 1, 14, 14); R('#2ecc71', X + 7, Y + 1, 2, 1); }
+      else { R('#5b2a2a', X + 1, Y + 1, 14, 14); R('#7b3b3b', X + 3, Y + 3, 10, 10); R(((now / 400) | 0) % 2 ? '#ff4d4d' : '#992222', X + 7, Y + 7, 2, 2); } break; }
+    case '<': { const g = ctx.createLinearGradient(X, 0, X + 16, 0); g.addColorStop(0, '#000c'); g.addColorStop(1, '#0000'); ctx.fillStyle = g; ctx.fillRect(X, Y, 16, 16); break; }
+  }
+}
+function drawRoom(now) {
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) drawTile(tile(x, y), x, y, now);
+  roomState(S.room).crates.forEach((c, i) => {
+    let X = c[0], Y = c[1];
+    if (crateMv && crateMv.i === i) { const t = Math.min(1, crateMv.t); X = crateMv.fx + (c[0] - crateMv.fx) * t; Y = crateMv.fy + (c[1] - crateMv.fy) * t; }
+    X *= TS; Y *= TS;
+    const on = tile(c[0], c[1]) === 'o';
+    R('#0005', X + 2, Y + 13, 13, 3); R('#6a431d', X + 1, Y + 1, 14, 14); R(on ? '#c9a14a' : '#b07a3f', X + 2, Y + 2, 12, 12);
+    R('#8f5f2e', X + 2, Y + 7, 12, 2); R('#8f5f2e', X + 7, Y + 2, 2, 12); if (on) R('#3ccf6e', X + 6, Y + 6, 4, 4);
+  });
+  if (S.room === 'C') {
+    const b = F.duel1 ? 0 : Math.round(Math.sin(now / 300));
+    R('#0006', 10 * TS + 3, 5 * TS + 14, 10, 2);
+    ctx.drawImage(F.duel1 ? BOT_IMG_OFF : BOT_IMG, 10 * TS, 5 * TS - 2 + b);
+    if (F.duel1) { ctx.fillStyle = '#cfe'; ctx.font = 'bold 7px monospace'; ctx.fillText('z', 10 * TS + 12 + Math.sin(now / 500) * 2, 5 * TS - 3 - ((now / 120) % 8)); }
+  }
+  let px = S.px, py = S.py;
+  if (mv) { const t = Math.min(1, mv.t); px = mv.fx + (S.px - mv.fx) * t; py = mv.fy + (S.py - mv.fy) * t; }
+  const X = Math.round(px * TS), Y = Math.round(py * TS);
+  R('#0005', X + 3, Y + 14, 10, 2);
+  ctx.drawImage(heroSpr(S.hero, S.dir, mv ? ((now / 110) | 0) % 2 : 0, !!F.glasses), X, Y - 3);
+  if (F.bit) ctx.drawImage(BIT_IMG, 2, 2, 12, 12, X + 11, Y - 9 + Math.round(Math.sin(now / 260) * 1.5), 6, 6);
+}
+function drawScene(n, now) {
+  const night = n === 1 || n === 2 || n === 'title';
+  R(night ? '#0b1026' : '#7ec8f0', 0, 0, cv.width, 70); R(night ? '#141a3a' : '#bfe6fa', 0, 70, cv.width, 60);
+  if (night) for (let i = 0; i < 40; i++) R((now / 600 + i) % 7 < 1 ? '#fff' : '#8899cc', hash(i, 1) % 320, hash(i, 2) % 100, 1, 1);
+  R(night ? '#1f2a1f' : '#6aa84f', 0, 130, cv.width, 62); R('#3a3a3a', 0, 150, cv.width, 22); for (let x = 0; x < 320; x += 24) R('#888', x + ((n === 2 ? -now / 8 : 0) % 24 + 24) % 24, 160, 12, 2);
+  const burnt = n === 3, wall = night ? '#454c5c' : burnt ? '#6b6f75' : '#a7b0bb';
+  R(wall, 90, 50, 140, 92); R(night ? '#2a303c' : '#56606e', 86, 44, 148, 8);
+  R('#22344f', 130, 56, 60, 10); ctx.fillStyle = '#e6edf3'; ctx.font = 'bold 7px monospace'; ctx.fillText('ΕΡΓΑΣΤΗΡΙΟ', 136, 64);
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) {
+    const X = 98 + c * 26, Y = 74 + r * 30;
+    if (n === 1 || n === 'title') {
+      R('#ff6b1a', X, Y, 16, 18);
+      for (let i = 0; i < 4; i++) { const fh = 6 + Math.abs(Math.sin(now / 120 + i + c * 2 + r)) * 12; R(i % 2 ? '#ffd23f' : '#ff3b1a', X + i * 4, Y + 18 - fh, 4, fh); }
+    } else R(burnt ? '#1c1c1c' : night ? '#202838' : '#cfe8ff', X, Y, 16, 18);
+    if (burnt) R('#333', X - 2, Y - 6, 20, 6);
+  }
+  R(burnt ? '#222' : '#5c3a1a', 152, 118, 16, 24);
+  if (n === 1 || n === 'title') for (let i = 0; i < 6; i++) { const t = (now / 30 + i * 40) % 200; R('rgba(120,120,130,' + (0.5 - t / 400) + ')', 110 + i * 20 + Math.sin(t / 20) * 6, 44 - t / 3, 12 + t / 12, 8 + t / 20); }
+  if (n === 2) {
+    const x = ((now / 7) % 420) - 80;
+    R('#111', x, 140, 54, 20); R('#1b1b1b', x + 54, 146, 16, 14); R('#5b7a99', x + 58, 148, 8, 5);
+    R('#333', x + 6, 158, 8, 6); R('#333', x + 40, 158, 8, 6); R('#333', x + 58, 158, 8, 6);
+    const s = '#e63946'; R(s, x + 20, 144, 10, 2); R(s, x + 20, 146, 2, 4); R(s, x + 20, 149, 10, 2); R(s, x + 28, 151, 2, 4); R(s, x + 20, 154, 10, 2); R('#fff', x + 29, 144, 1, 1);
+  }
+  if (n === 0 || n === 3) ctx.drawImage(heroSpr(S ? S.hero : 'boy', n === 3 ? 'up' : 'right', 0, false), n === 3 ? 152 : 60, 132);
+  if (n === 0) { const a = { H: '#d8d8d8', h: '#aaa', C: '#f4f4f4' }; ctx.drawImage(mk(D_ROWS, Object.assign({}, PAL, a)), 76, 132); }
+  if (n === 'title') { ctx.fillStyle = '#0008'; ctx.fillRect(0, 0, cv.width, cv.height); }
+}
+function draw(now) {
+  ctx.imageSmoothingEnabled = false;
+  if (screen === 'game' && S) drawRoom(now); else drawScene(SCENE, now);
+}
+
+// ---------------- βρόχος
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(50, now - last); last = now;
+  if (mv) { mv.t += dt / 140; if (crateMv) crateMv.t = mv.t; if (mv.t >= 1) { mv = null; arrived(); } }
+  if (!busy() && queued) { const q = queued; queued = null; tryMove(q); }
+  else if (!busy() && lastDir && held[lastDir]) tryMove(lastDir);
+  if (dcur && dshown < dcur.text.length) {
+    const before = Math.floor(dshown); dshown = Math.min(dcur.text.length, dshown + dt * 0.07);
+    if (Math.floor(dshown) !== before) { $('dlgTxt').textContent = dcur.text.slice(0, Math.floor(dshown)); if (Math.floor(dshown) % 3 === 0) SFX.talk(); }
+  }
+  duelTick(dt); duelUI();
+  draw(now);
+  requestAnimationFrame(frame);
+}
+
+// ---------------- οθόνες
+function title() {
+  screen = 'title'; SCENE = 'title';
+  $('hud').classList.add('hidden'); $('end').classList.add('hidden'); $('term').classList.add('hidden'); termOpen = false;
+  const sv = loadSave();
+  showMenu({ big: true, title: 'ΙΧΝΟΣ', sub: 'Κεφάλαιο 1 · Το καμένο εργαστήριο', items: [
+    { label: () => 'Νέο παιχνίδι', act: wizHero },
+    { label: () => 'Συνέχεια', off: !sv, act: () => { S = sv; F = S.flags; closeMenu(); startGame(true); } }] });
+}
+function wizHero() {
+  const pic = h => { const c = document.createElement('canvas'); c.width = c.height = 16; c.getContext('2d').drawImage(heroSpr(h, 'down', 0, false), 0, 0); return c; };
+  showMenu({ row: true, title: 'Ποιος παίζει;', sub: 'Διάλεξε ήρωα', back: title, items: [
+    { label: () => 'Αγόρι', pic: pic('boy'), act: () => wizName('boy') },
+    { label: () => 'Κορίτσι', pic: pic('girl'), act: () => wizName('girl') }] });
+}
+function wizName(hero) {
+  const inp = document.createElement('input'); inp.id = 'nameIn'; inp.maxLength = 14; inp.value = hero === 'girl' ? 'Μαρία' : 'Νίκος';
+  showMenu({ title: 'Πώς σε λένε;', sub: 'Γράψε το όνομά σου και πάτα Enter', extra: inp, back: wizHero, help: 'Enter συνέχεια · Esc πίσω',
+    items: [{ label: () => 'Συνέχεια', act: () => wizOs(hero, (inp.value.trim() || inp.placeholder || 'Άλεξ').slice(0, 14)) }] });
+  later(30, () => { inp.focus(); inp.select(); });
+}
+function wizOs(hero, name) {
+  document.activeElement && document.activeElement.blur();
+  showMenu({ title: 'Ποιο σύστημα θα μάθεις;', sub: 'Το αλλάζεις όποτε θέλεις από το μενού (Esc)', back: () => wizName(hero), items: [
+    { label: () => 'Linux / Mac   (ls · cat · ./)', act: () => wizDiff(hero, name, 'nix') },
+    { label: () => 'Windows   (dir · type · .bat)', act: () => wizDiff(hero, name, 'win') }] });
+}
+function wizDiff(hero, name, os) {
+  showMenu({ title: 'Δυσκολία', sub: 'Πόσο γρήγορα τρέχει το χρονόμετρο στις μονομαχίες', back: () => wizOs(hero, name), items: [
+    { label: () => 'Ήρεμο', act: () => newGame(hero, name, os, true) },
+    { label: () => 'Κανονικό', act: () => newGame(hero, name, os, false) }] });
+}
+function newGame(hero, name, os, calm) {
+  S = fresh(hero, name, os, calm); F = S.flags; closeMenu();
+  $('tout').innerHTML = ''; hist = [];
+  screen = 'cut';
+  const cut = [[0, 'Η θεία σου, η Δανάη Αλεξίου, είναι επιστήμονας. Φτιάχνει μηχανές που βοηθούν τους ανθρώπους, και κάθε φορά που την επισκέπτεσαι σου μαθαίνει κάτι καινούργιο.'],
+    [1, 'Πριν από δύο νύχτες, το εργαστήριό της πήρε φωτιά. Οι πυροσβέστες την έσβησαν… αλλά τη Δανάη δεν τη βρήκε κανείς.'],
+    [2, 'Η αστυνομία λέει «ατύχημα». Εσύ όμως είδες κάτι εκείνο το βράδυ: ένα μαύρο φορτηγό να φεύγει βιαστικά, με σήμα ένα κόκκινο φίδι.'],
+    [3, 'Σήμερα το πρωί πήγες {μόνος|μόνη} σου στο μισοκαμένο εργαστήριο. Αν υπάρχει κάποια απάντηση, θα είναι εκεί μέσα.']];
+  const play = i => { if (i >= cut.length) return startGame(); SCENE = cut[i][0]; say('nar', cut[i][1], () => play(i + 1)); };
+  play(0);
+}
+function startGame(loaded) {
+  dq.length = 0; dcur = null; $('dlg').classList.add('hidden');
+  screen = 'game'; $('hud').classList.remove('hidden'); $('goal').classList.remove('hidden');
+  delete S.fs.d.bot; delete S.fs.d['nani.sh']; delete S.fs.d['nani.bat'];
+  enterRoom(); setGoal(); drawGoalBit();
+  if (loaded) {
+    if (F.glasses && !F.bit) { openTerm(true); $('tout').innerHTML = ''; }
+    STEPS[S.step] && STEPS[S.step].start();
+  } else STEPS[0].start();
+}
+function drawGoalBit() { const x = $('goalBit').getContext('2d'); x.clearRect(0, 0, 16, 16); x.drawImage(BIT_IMG, 0, 0); }
+function pause() {
+  const it = [
+    { label: () => 'Συνέχεια', act: closeMenu },
+    { label: () => 'Σύστημα:  ◀ ' + (S.os === 'win' ? 'Windows' : 'Linux / Mac') + ' ▶', lr: switchOs, act: switchOs },
+    { label: () => 'Δυσκολία:  ◀ ' + (S.calm ? 'Ήρεμο' : 'Κανονικό') + ' ▶', lr: () => { S.calm = !S.calm; save(); }, act: () => { S.calm = !S.calm; save(); renderMenu(); } },
+    { label: () => 'Ήχος:  ◀ ' + (muted ? 'Όχι' : 'Ναι') + ' ▶', lr: () => { muted = !muted; }, act: () => { muted = !muted; renderMenu(); } },
+    { label: () => 'Αρχική οθόνη', act: () => { save(); closeMenu(); title(); } }];
+  showMenu({ title: 'Μενού', sub: S.name + ' · ' + ROOMS[S.room].name, items: it, back: closeMenu });
+}
+function switchOs() {
+  S.os = S.os === 'win' ? 'nix' : 'win';
+  (function ren(dir) { for (const k of Object.keys(dir.d)) { const n = dir.d[k]; if (n.d) { if (k !== 'net') ren(n); } else if (n.x) { delete dir.d[k]; dir.d[k.replace(/\.(sh|bat)$/, '') + ext()] = n; } } })(S.fs);
+  save(); renderMenu();
+}
+function endChapter() {
+  screen = 'end'; SCENE = 3; $('hud').classList.add('hidden'); $('fade').style.opacity = 0; fadeBusy = false;
+  const stars = [1, F.duelClean, !F.logMistake];
+  const rows = [['Δείχνω τα αρχεία', 'ls', 'dir'], ['Μπαίνω σε φάκελο · γυρίζω πίσω', 'cd φάκελος · cd ..', 'cd φάκελος · cd ..'], ['Διαβάζω αρχείο', 'cat αρχείο', 'type αρχείο'],
+    ['Τρέχω πρόγραμμα', './bit.sh', 'bit.bat'], ['Αντιγράφω', 'cp από πού', 'copy από πού'], ['Μετακινώ', 'mv από πού', 'move από πού'], ['Σβήνω', 'rm αρχείο', 'del αρχείο'],
+    ['Ψάχνω λέξη μέσα σε αρχείο', 'grep λέξη αρχείο', 'findstr λέξη αρχείο'], ['Αλλάζω αρχείο', 'nano αρχείο', 'notepad αρχείο'], ['Προσθέτω γραμμή στο τέλος', 'echo κείμενο >> αρχείο', 'echo κείμενο >> αρχείο'], ['Όλα τα αρχεία μαζί', 'data/*', 'data\\*']];
+  const me = S.os === 'win' ? 2 : 1;
+  $('endPanel').innerHTML = '<h1>Τέλος κεφαλαίου 1</h1><div class="sub">Η Δανάη ζει! Την πήγαν στο λιμάνι, στην αποθήκη 7.</div>' +
+    '<div class="stars">' + stars.map(s => s ? '★' : '<i>★</i>').join('') + '</div>' +
+    '<div class="why">★ τέλος κεφαλαίου · ★ μονομαχία χωρίς χαμένα αρχεία · ★ καθαρά logs χωρίς λάθος σβήσιμο</div>' +
+    '<table class="cmds"><tr><th>Τι κάνω</th><th>' + (me === 2 ? 'Windows' : 'Linux / Mac') + '</th><th>' + (me === 2 ? 'Linux / Mac' : 'Windows') + '</th></tr>' +
+    rows.map(r => '<tr><td>' + r[0] + '</td><td class="me">' + esc(r[me]) + '</td><td class="alt">' + esc(r[3 - me]) + '</td></tr>').join('') + '</table>' +
+    '<div class="sub">Κεφάλαιο 2: Το λιμάνι · σύντομα</div><div class="mhelp">Enter: αρχική οθόνη</div>';
+  $('end').classList.remove('hidden'); SFX.ok();
+  try { localStorage.removeItem(SAVE); } catch (e) {}
+}
+
+// ---------------- πληκτρολόγιο
+const KEYDIR = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' };
+addEventListener('keydown', e => {
+  if (e.ctrlKey && e.altKey) return;
+  if (MENU) return menuKey(e);
+  if (dcur) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); advanceDlg(); }
+    else if (e.key === 'Escape' && screen === 'cut') { e.preventDefault(); startGame(); }
+    return;
+  }
+  if (ED) return edKey(e);
+  if (termOpen) return termKey(e);
+  if (screen === 'end') { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); title(); } return; }
+  if (screen !== 'game') return;
+  const d = KEYDIR[e.key] || KEYDIR[e.code];
+  if (d) { e.preventDefault(); held[d] = true; lastDir = d; if (mv) queued = d; else tryMove(d); return; }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); interact(); }
+  else if (e.code === 'KeyG') { if (!busy()) openTerm(); }
+  else if (e.code === 'KeyH' || e.key === 'F1') { e.preventDefault(); if (!busy()) hint(); }
+  else if (e.code === 'KeyR') resetRoom();
+  else if (e.code === 'KeyM') muted = !muted;
+  else if (e.key === 'Escape') { if (!busy()) pause(); }
+});
+addEventListener('keyup', e => { const d = KEYDIR[e.key] || KEYDIR[e.code]; if (d) held[d] = false; });
+addEventListener('blur', () => { for (const k in held) held[k] = false; });
+document.querySelectorAll('#bar button').forEach(b => b.onclick = () => {
+  b.blur(); if (busy()) return;
+  ({ g: () => openTerm(), h: hint, r: resetRoom, esc: pause })[b.dataset.k]();
+});
+$('dlg').onclick = () => dcur && advanceDlg();
+
+// ---------------- αυτοέλεγχος
+(function selfTest() {
+  const ok = (c, m) => console.assert(c, 'selfTest: ' + m);
+  Object.values(ROOMS).forEach(r => ok(r.map.length === MH && r.map.every(l => l.length === MW), 'map size'));
+  [D_ROWS, U_ROWS, L_ROWS, BOT_ROWS, BIT_ROWS].forEach(a => ok(a.length === 16 && a.every(l => l.length === 16), 'sprite size'));
+  ok(JSON.stringify(tokenize('echo GLS-07 vouno>>access.log')) === '["echo","GLS-07","vouno",">>","access.log"]', 'tokenize >>');
+  ok(JSON.stringify(tokenize('echo "a > b" > f')) === '["echo","a > b",">","f"]', 'tokenize quotes');
+  ok(mapKey({ key: 'σ', code: 'KeyS' }, false) === 's' && mapKey({ key: ';', code: 'KeyQ' }, false) === 'q' && mapKey({ key: 'σ', code: 'KeyS' }, true) === 'σ', 'greek keys');
+  const keep = S; S = fresh('boy', 'Τεστ', 'nix', true); S.fs.d.net = S.devices.B; F = S.flags; cwd = ['net'];
+  ok(parsePath('door-b').join('/') === 'net/door-b' && parsePath('..\\..').length === 0 && parsePath('C:\\GLASSES\\net').join('/') === 'net' && parsePath('~/net/door-b/../x').join('/') === 'net/x', 'paths');
+  ok(walk(parsePath('DOOR-B/lock.cfg')).names.join('/') === 'net/door-b/lock.cfg', 'case-insensitive walk');
+  S.fs.d.items = { d: { 'keycard.key': { t: 'k' } } }; cwd = [];
+  copyMove(['items/keycard.key', 'net/door-b'], false); react();
+  ok(F.doorB === 1, 'card copy opens door');
+  S.fs.d.data = { d: { 'a.txt': { t: '' }, 'b.txt': { t: '' } } }; S.fs.d.safe = { d: {} };
+  ok(expand('data\\*').length === 2, 'glob');
+  copyMove(['data/*', 'safe'], true);
+  ok(Object.keys(S.fs.d.safe.d).length === 2 && !Object.keys(S.fs.d.data.d).length, 'mv glob');
+  $('tout').innerHTML = ''; S = keep; F = {}; cwd = [];
+})();
+
+title();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
