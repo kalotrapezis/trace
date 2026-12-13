@@ -384,7 +384,7 @@ function fresh(hero, name, os, calm) {
   return s;
 }
 let NOSAVE = false;  // game.start(): οι δοκιμές δεν γράφουν πάνω στην αποθήκευση του παίκτη
-function save() { try { if (S && !NOSAVE) { delete S.fs.d.net; localStorage.setItem(SAVE, JSON.stringify(S)); if (F.scan) S.fs.d.net = S.devices[S.room] || { d: {} }; } } catch (e) {} }
+function save() { try { if (S && !NOSAVE) { delete S.fs.d.net; localStorage.setItem(SAVE, JSON.stringify(S)); if (F.mount) S.fs.d.net = S.devices[S.room] || { d: {} }; } } catch (e) {} }
 function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch (e) { return null; } }
 
 // ---------------- σύστημα αρχείων
@@ -654,10 +654,10 @@ function tokenize(s) {
 }
 const ALIAS = { ls: 'ls', dir: 'ls', cd: 'cd', chdir: 'cd', pwd: 'pwd', cat: 'cat', type: 'cat', more: 'cat', cp: 'cp', copy: 'cp', mv: 'mv', move: 'mv',
   rm: 'rm', del: 'rm', erase: 'rm', mkdir: 'mkdir', md: 'mkdir', touch: 'touch', echo: 'echo', grep: 'grep', findstr: 'grep', nano: 'edit', notepad: 'edit',
-  edit: 'edit', clear: 'clear', cls: 'clear', help: 'help', man: 'help', bit: 'hint', hint: 'hint', exit: 'exit', bash: 'run', sh: 'run', start: 'run', whoami: 'whoami', ssh: 'ssh', shutdown: 'shutdown' };
-const WINC = ['dir', 'type', 'copy', 'move', 'del', 'erase', 'findstr', 'notepad', 'cls', 'md', 'chdir'];
-const NIXC = ['ls', 'cat', 'cp', 'mv', 'rm', 'grep', 'nano', 'clear', 'touch', 'pwd'];
-const OTHER = { ls: 'dir', dir: 'ls', cat: 'type', type: 'cat', cp: 'copy', copy: 'cp', mv: 'move', move: 'mv', rm: 'del', del: 'rm', erase: 'rm',
+  edit: 'edit', clear: 'clear', cls: 'clear', help: 'help', man: 'help', bit: 'hint', hint: 'hint', exit: 'exit', bash: 'run', sh: 'run', start: 'run', whoami: 'whoami', ssh: 'ssh', shutdown: 'shutdown', mount: 'mount', net: 'mount' };
+const WINC = ['net', 'dir', 'type', 'copy', 'move', 'del', 'erase', 'findstr', 'notepad', 'cls', 'md', 'chdir'];
+const NIXC = ['mount', 'ls', 'cat', 'cp', 'mv', 'rm', 'grep', 'nano', 'clear', 'touch', 'pwd'];
+const OTHER = { mount: 'net use', net: 'mount', ls: 'dir', dir: 'ls', cat: 'type', type: 'cat', cp: 'copy', copy: 'cp', mv: 'move', move: 'mv', rm: 'del', del: 'rm', erase: 'rm',
   grep: 'findstr', findstr: 'grep', nano: 'notepad', notepad: 'nano', clear: 'cls', cls: 'clear', md: 'mkdir', touch: 'type nul > αρχείο', pwd: 'cd' };
 function lev(a, b) {
   const m = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -829,7 +829,7 @@ const CMD = {
   clear() { $('tout').innerHTML = ''; },
   help(a) { if (a[0]) return manual(a[0].toLowerCase());  // man grep, help findstr
     const rows = [['δείχνει τα αρχεία', 'ls', 'dir'], ['μπαίνει σε φάκελο · πίσω', 'cd φάκελος · cd ..', 'cd φάκελος · cd ..'], ['διαβάζει αρχείο', 'cat αρχείο', 'type αρχείο'],
-      ['τρέχει πρόγραμμα', './όνομα.sh', 'όνομα.bat'], ['αντιγράφει', 'cp από πού', 'copy από πού'], ['μετακινεί', 'mv από πού', 'move από πού'],
+      ['τρέχει πρόγραμμα', './όνομα.sh', 'όνομα.bat'], ['συνδέει το δίκτυο', 'mount net', 'net use net'], ['αντιγράφει', 'cp από πού', 'copy από πού'], ['μετακινεί', 'mv από πού', 'move από πού'],
       ['σβήνει', 'rm αρχείο', 'del αρχείο'], ['ψάχνει λέξη', 'grep λέξη αρχείο', 'findstr λέξη αρχείο'], ['επεξεργάζεται', 'nano αρχείο', 'notepad αρχείο'],
       ['γράφει σε αρχείο', 'echo κείμενο >> αρχείο', 'echo κείμενο >> αρχείο'], ['καθαρίζει την οθόνη', 'clear', 'cls'], ['βοήθεια από τον Bit', 'bit', 'bit'], ['κλείνει τα γυαλιά', 'exit', 'exit']];
     print('ΕΝΤΟΛΕΣ (' + C('Linux / Mac', 'Windows') + ')', 'ok');
@@ -840,6 +840,15 @@ const CMD = {
   hint() { hint(); },
   exit() { closeTerm(); },
   whoami() { print(S.name + ' (GLS-07)'); },
+  mount(a, all) {  // mount net (Linux/Mac) · net use net (Windows): οι συσκευές που βρήκε το scan γίνονται φάκελοι
+    if (all[0] && !/^(net|use)$/i.test(all[0])) { print('Γράψε: ' + C('mount net', 'net use net'), 'err'); return; }
+    if (!all.length || (all.length === 1 && /^use$/i.test(all[0]))) { print(F.mount ? 'net  →  ' + shown(['net']) + '  (το δίκτυο γύρω μας)' : '(δεν έχει συνδεθεί τίποτα ακόμα)', 'dim'); return; }
+    if (!F.scan) { print('Δεν ξέρω ποιες συσκευές υπάρχουν. Τρέξε πρώτα το scan.', 'err'); SFX.err(); return; }
+    if (F.mount) { print('Το net είναι ήδη συνδεδεμένο, στο ' + shown(['net']), 'dim'); return; }
+    F.mount = 1; S.fs.d.net = S.devices[S.room]; SFX.ok();
+    print('το δίκτυο συνδέθηκε (mount) στο ' + shown(['net']) + ': κάθε συσκευή είναι ένας φάκελος', 'ok');
+    bitSay('Ο φάκελος net «κούμπωσε» πάνω στο δίκτυο: κάθε συσκευή που βρήκε το scan είναι τώρα ένας φάκελος. Όπου κι αν πάμε, θα δείχνει τις συσκευές γύρω μας.' + C('', ' (Στα αληθινά Windows, το net use δίνει και γράμμα δίσκου, π.χ. Z:.)'));
+  },
   shutdown() {
     if (D && D.ssh) { print('shutdown: άρνηση πρόσβασης · χρειάζονται δικαιώματα διαχειριστή (root)', 'err'); SFX.err(); bitSay('Είπαμε: είμαστε απλοί χρήστες. Ρίξε το τείχος του και τρέξε το νανούρισμα.'); }
     else print('shutdown: εδώ δεν υπάρχει κάτι που μπορείς να κλείσεις.', 'dim');
@@ -858,6 +867,8 @@ const CMD = {
 };
 // ---------------- ο οδηγός κάθε εντολής (man / --help / help / /?)
 const MAN = {
+  mount: () => ['Συνδέει («κουμπώνει») κάτι σαν φάκελο. Εδώ: τις συσκευές του δικτύου που βρήκε το scan.' + C('', ' Στα Windows: net use.'), C('mount net', 'net use net'), C('mount net     και μετά     ls net', 'net use net     και μετά     dir net')],
+  net: () => MAN.mount(),
   ls: () => ['Δείχνει τα αρχεία και τους φακέλους ενός φακέλου.', C('ls  [φάκελος]', 'dir  [φάκελος]'), C('ls     ls net     ls tools', 'dir     dir net     dir tools')],
   cd: () => ['Μπαίνει σε φάκελο. Με .. ανεβαίνεις έναν φάκελο, με ' + C('~', '\\') + ' πας στον αρχικό.', 'cd  φάκελος', C('cd tools     cd ..     cd ~/net/server', 'cd tools     cd ..     cd \\net\\server')],
   pwd: () => ['Δείχνει σε ποιον φάκελο είσαι.' + C('', ' (Στα Windows: cd χωρίς τίποτα μετά.)'), C('pwd', 'cd'), C('pwd', 'cd')],
@@ -1079,8 +1090,8 @@ const EXE = {
     const DESC = { 'door-a': 'κλειδαριά του γραφείου', central: 'ΚΕΝΤΡΙΚΟΣ ΥΠΟΛΟΓΙΣΤΗΣ του κτιρίου', 'door-b': 'κλειδαριά του διαδρόμου', 'camera-1': 'κάμερα (εκτός λειτουργίας)', server: 'server του εργαστηρίου' };
     const dev = Object.keys(S.devices[S.room].d);
     printSeq([['Ψάχνω υπολογιστές στο δίκτυο …', 'dim']].concat(dev.map(n => ['  βρέθηκε: ' + n.padEnd(10) + ' ' + (DESC[n] || ''), 'ok'])), 350, () => {
-      const first = !F.scan; F.scan = 1; S.fs.d.net = S.devices[S.room];
-      print('Για κάθε υπολογιστή υπάρχει τώρα ένας φάκελος μέσα στο ' + shown(['net']), 'dim');
+      const first = !F.scan; F.scan = 1;
+      print(F.mount ? 'Οι συσκευές είναι ήδη συνδεδεμένες, στο ' + shown(['net']) : 'Για να μπεις στις συσκευές σαν φακέλους, σύνδεσέ τες: ' + C('mount net', 'net use net'), 'dim');
       if (first) SFX.ok();
       after();
     });
@@ -1235,6 +1246,11 @@ const STEPS = [
     coach: () => term(at('tools') ? C('Στο Linux και στο Mac ένα πρόγραμμα τρέχει με ./ μπροστά: «./scan.sh»', 'Στα Windows ένα .bat τρέχει αν γράψεις το όνομά του: «scan.bat»') : 'Γύρνα στο tools: «' + C('cd ~/tools', 'cd \\tools') + '»'),
     hints: () => ['Το scan βρίσκει τους υπολογιστές γύρω μας.', C('Τα προγράμματα του φακέλου τρέχουν με ./ μπροστά από το όνομα.', 'Τα .bat τρέχουν αν γράψεις το όνομά τους.'), C('./scan.sh', 'scan.bat')],
     done: () => F.scan },
+  { goal: 'Σύνδεσε τις συσκευές (mount), για να τις δεις σαν φακέλους.', start() {
+      bitSay('Το scan τις βρήκε, αλλά για να μπούμε μέσα τους πρέπει να τις συνδέσουμε, σαν να βάζεις ένα στικάκι: αυτό είναι το «mount».'); },
+    coach: () => term('Σύνδεσέ τες: «' + C('mount net', 'net use net') + '»'),
+    hints: () => ['Το scan μόνο βρίσκει τις συσκευές. Για να τις δεις σαν φακέλους, τις συνδέεις.', C('Στο Linux και στο Mac αυτό λέγεται mount.', 'Στα Windows αυτό γίνεται με την net use.'), C('mount net', 'net use net')],
+    done: () => F.mount },
   { goal: 'Πρόσβαση στον central; (Αν ναι: φτιάξε δικό σου λογαριασμό.)', start() {
       if (F.centralYes) return bitSay('Πάμε στον central να φτιάξουμε τον λογαριασμό μας.');
       bitSay('Βλέπω και τον κεντρικό υπολογιστή του κτιρίου, τον central. Θες να προσπαθήσουμε να πάρουμε πρόσβαση; Ίσως φανεί χρήσιμο στο μέλλον.', askCentral); },
@@ -1711,7 +1727,8 @@ function go(L) {
 function enterRoom() {
   roomState(S.room);
   S.devices[S.room] = S.devices[S.room] || { d: {} };
-  if (F.scan) S.fs.d.net = S.devices[S.room]; else delete S.fs.d.net;  // το net το φτιάχνει το scan
+  if (F.mount) { S.fs.d.net = S.devices[S.room]; print('net: τώρα δείχνει τις συσκευές εδώ: ' + (Object.keys(S.devices[S.room].d).join(', ') || 'καμία'), 'dim'); }
+  else delete S.fs.d.net;  // το net υπάρχει μόνο αφού το συνδέσεις (mount)· μετά δείχνει πάντα τις συσκευές του δωματίου
   ev('room', S.room + ' · ' + ROOMS[S.room].name);
   const rn = $('roomName'); rn.textContent = ROOMS[S.room].name; rn.style.opacity = 1; later(1800, () => rn.style.opacity = 0);
   save();
@@ -2121,7 +2138,7 @@ function title() {
   const sv = loadSave();
   showMenu({ big: true, title: 'ΙΧΝΟΣ', sub: 'Κεφάλαιο 1 · Το καμένο εργαστήριο', items: [
     { label: () => 'Νέο παιχνίδι', act: wizHero },
-    { label: () => 'Συνέχεια', off: !sv, act: () => { S = sv; F = S.flags; if (S.rooms.B && !S.rooms.B.v2) delete S.rooms.B; if (S.rooms.A && !F.secret && !S.rooms.A.crates.some(c => c[2] === 'kak')) delete S.rooms.A; if (F.doorA) F.power = 1; closeMenu(); startGame(true); } }] });
+    { label: () => 'Συνέχεια', off: !sv, act: () => { S = sv; F = S.flags; if (S.rooms.B && !S.rooms.B.v2) delete S.rooms.B; if (S.rooms.A && !F.secret && !S.rooms.A.crates.some(c => c[2] === 'kak')) delete S.rooms.A; if (F.doorA) F.power = 1; if (F.scan) F.mount = 1; closeMenu(); startGame(true); } }] });
 }
 function wizHero() {
   const pic = h => { const c = document.createElement('canvas'); c.width = c.height = 16; c.getContext('2d').drawImage(heroSpr(h, 'down', 0, false), 0, 0); return c; };
@@ -2205,7 +2222,7 @@ function endChapter() {
   screen = 'end'; SCENE = 3; $('hud').classList.add('hidden'); $('fade').style.opacity = 0; fadeBusy = false;
   const stars = [1, F.duelClean, !F.logMistake];
   const rows = [['Δείχνω τα αρχεία', 'ls', 'dir'], ['Μπαίνω σε φάκελο · γυρίζω πίσω', 'cd φάκελος · cd ..', 'cd φάκελος · cd ..'], ['Διαβάζω αρχείο', 'cat αρχείο', 'type αρχείο'],
-    ['Τρέχω πρόγραμμα', './scan.sh', 'scan.bat'], ['Αντιγράφω', 'cp από πού', 'copy από πού'], ['Μετακινώ', 'mv από πού', 'move από πού'], ['Σβήνω', 'rm αρχείο', 'del αρχείο'],
+    ['Τρέχω πρόγραμμα', './scan.sh', 'scan.bat'], ['Συνδέω το δίκτυο σαν φάκελο', 'mount net', 'net use net'], ['Αντιγράφω', 'cp από πού', 'copy από πού'], ['Μετακινώ', 'mv από πού', 'move από πού'], ['Σβήνω', 'rm αρχείο', 'del αρχείο'],
     ['Ψάχνω λέξη μέσα σε αρχείο', 'grep λέξη αρχείο', 'findstr λέξη αρχείο'], ['Αλλάζω αρχείο', 'nano αρχείο', 'notepad αρχείο'], ['Προσθέτω γραμμή στο τέλος', 'echo κείμενο >> αρχείο', 'echo κείμενο >> αρχείο'], ['Όλα τα αρχεία μαζί', 'data/*', 'data\\*']];
   const me = S.os === 'win' ? 2 : 1;
   $('endPanel').innerHTML = '<h1>Τέλος κεφαλαίου 1</h1><div class="sub">Η Δανάη ζει! Την πήγαν στο λιμάνι, στην αποθήκη 7.<br>Όμως η Evil Corp ξέρει πού μένεις…</div>' +
@@ -2369,7 +2386,8 @@ const game = window.game = (function () {
     ['δείχνεις την πόρτα στον Bit: ανοίγει το τερματικό', async () => { await goto(11, 4); await walk('L'); await dialog(); }, () => F.showDoor && termOpen],
     ['cd tools', () => type('cd tools'), () => F.cdTools],
     ['ls στο tools', () => type(T('ls', 'dir')), () => F.lsTools],
-    ['scan: βρίσκει τον central', () => type(T('./scan.sh', 'scan.bat')), () => F.scan && !!walk && /central/.test(tail(6))],
+    ['scan: βρίσκει τον central, αλλά net δεν υπάρχει ακόμα', () => type(T('./scan.sh', 'scan.bat')), () => F.scan && !S.fs.d.net && /central/.test(tail(6))],
+    ['mount: το δίκτυο γίνεται φάκελος net', async () => { await type(T('mount net', 'net use net')); }, () => F.mount && !!S.fs.d.net && !!MENU],
     ['central: Α (Linux, φτιάχνει λογαριασμό) · Β (Windows, βιάζεται)', async () => {
       if (S.os === 'nix') { MENU.items[0].act(); await type('cd ../net/central'); await type('./adduser.sh'); await type('nikos'); await type('pass1'); await type('pass1'); }
       else MENU.items[1].act(); await idle(); }, () => !MENU && (S.os === 'nix' ? F.account && S.user === 'nikos' && S.pass === 'pass1' : F.centralNo && !F.account)],
