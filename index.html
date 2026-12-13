@@ -117,6 +117,7 @@ table.cmds td.alt{color:#7f93a5;font-family:Consolas,monospace}
   <div id="goal"><canvas id="goalBit" width="16" height="16"></canvas><span class="lbl">Στόχος:</span><span id="goalTxt"></span></div>
   <div id="roomName"></div>
   <div id="bar">
+    <button data-k="e"><b>E</b> Δράση</button>
     <button data-k="g"><b>G</b> Γυαλιά</button>
     <button data-k="h"><b>H</b> Βοήθεια</button>
     <button data-k="r"><b>R</b> Ξανά</button>
@@ -1214,7 +1215,7 @@ const STEPS = [
     done: () => F.glasses },
   { goal: 'Βρες τον πίνακα ρεύματος και άναψε το ρεύμα.', start() { bitSay('Η πόρτα είναι ηλεκτρονική και το κτίριο δεν έχει ρεύμα. Κάπου εδώ θα υπάρχει πίνακας ρεύματος.'); },
     coach: () => termOpen ? 'Κλείσε τα γυαλιά (Esc) και ψάξε τον πίνακα ρεύματος.' : '',
-    hints: () => ['Ο πίνακας ρεύματος είναι σε κάποιον τοίχο του γραφείου.', 'Κοίτα στον πάνω τοίχο, ανάμεσα στη μοβ πόρτα και την κρύπτη.', 'Στάσου κάτω από τον γκρι πίνακα του πάνω τοίχου, πάτα ↑ και μετά Enter.'],
+    hints: () => ['Ο πίνακας ρεύματος είναι σε κάποιον τοίχο του γραφείου.', 'Κοίτα στον πάνω τοίχο, ανάμεσα στη μοβ πόρτα και την κρύπτη.', 'Στάσου κάτω από τον γκρι πίνακα του πάνω τοίχου, πάτα ↑ και μετά E (ή Enter).'],
     done: () => F.power },
   { goal: 'Πήγαινε στην πόρτα και δείξε στον Bit πώς λειτουργεί.', start() { bitSay('Εγώ θα σε βοηθήσω! Πήγαινε κοντά στην πόρτα και δείξε μου πώς λειτουργεί.'); },
     hints: () => ['Η πόρτα του γραφείου, στον αριστερό τοίχο.', 'Πήγαινε δίπλα της, από μέσα, και κοίτα προς τα εκεί.', 'Στάσου ακριβώς δεξιά από την πόρτα, πάτα ← και μετά Enter.'],
@@ -1261,7 +1262,7 @@ const STEPS = [
       bitSay('Η σκάλα έκλεισε, αλλά τώρα που έχουμε ρεύμα, δουλεύει το ασανσέρ: στον κάτω τοίχο της εισόδου. Κάλεσέ το με το κουμπί δίπλα του.');
       bitSay('Τα γυαλιά τα ανοίγεις ξανά όποτε θες με το G.'); },
     coach: () => termOpen ? 'Κλείσε τα γυαλιά (Esc) και πάμε στο ασανσέρ.' : '',
-    hints: () => ['Το ασανσέρ είναι στον κάτω τοίχο της εισόδου. Το κουμπί του είναι ακριβώς δεξιά.', 'Στάσου μπροστά στο κουμπί, πάτα ↓ και Enter. Μόλις ανοίξουν οι πόρτες, μπες μέσα.', 'Μέσα, πήγαινε μόνο έναν όροφο κάτω: πάτα Ι (ισόγειο).'],
+    hints: () => ['Το ασανσέρ είναι στον κάτω τοίχο της εισόδου. Το κουμπί του είναι ακριβώς δεξιά.', 'Στάσου μπροστά στο κουμπί, πάτα ↓ και E (ή Enter). Μόλις ανοίξουν οι πόρτες, μπες μέσα.', 'Μέσα, πήγαινε μόνο έναν όροφο κάτω: πάτα Ι (ισόγειο).'],
     done: () => S.room === 'B' },
   { goal: 'Μπες με τα γυαλιά στον φάκελο της πόρτας.', start() {
       bitSay('Βλέπεις την πόρτα δεξιά; Είναι ηλεκτρονική και κλειδωμένη. Το scan βρήκε και αυτήν.'); },
@@ -1582,6 +1583,12 @@ function collapse(cab, sofa) {  // ανεβαίνεις καναπέ → ντο�
     say('hero', 'ΚΡΑΚ! Τα μισοκαμένα ξύλα δεν άντεξαν! Το ντουλάπι τσαλακώθηκε, ο καναπές αναποδογύρισε κι εγώ βρέθηκα στο πάτωμα. Ωχ…' + (had ? '' : ' Κι ό,τι είχε μέσα το ντουλάπι χάθηκε στα συντρίμμια.'));
     say('hero', 'Από εδώ δεν θα βγω. Πρέπει να βρω άλλον τρόπο.'); save();
   });
+}
+function act() {  // E: δράση με ό,τι κοιτάς (ψάχνεις, ανοίγεις, πατάς κουμπιά, μιλάς)· όπου δεν υπάρχει κάτι δικό του, ό,τι και το Enter
+  if (busy()) return;
+  const [x, y] = facing(), c = tile(x, y), ci = crateAt(x, y), o = ci >= 0 && roomState(S.room).crates[ci];
+  if ('L[]'.includes(c) || (c === 'J' && !F.doorA) || (o && (o[2] === 'cab' || o[2] === 'case'))) return openCab();
+  interact();
 }
 function openCab() {  // E: ανοίγεις το ντουλάπι που κοιτάς
   if (busy()) return;
@@ -2235,14 +2242,14 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyR') resetRoom();
   else if (e.code === 'KeyM') muted = !muted;
   else if (e.code === 'KeyI') openInv();
-  else if (e.code === 'KeyE') openCab();
+  else if (e.code === 'KeyE') act();
   else if (e.key === 'Escape') { if (!busy()) pause(); }
 });
 addEventListener('keyup', e => { const d = KEYDIR[e.key] || KEYDIR[e.code]; if (d) held[d] = false; });
 addEventListener('blur', () => { for (const k in held) held[k] = false; });
 document.querySelectorAll('#bar button').forEach(b => b.onclick = () => {
   b.blur(); if (busy()) return;
-  ({ g: () => openTerm(), h: hint, r: resetRoom, i: openInv, esc: pause })[b.dataset.k]();
+  ({ e: act, g: () => openTerm(), h: hint, r: resetRoom, i: openInv, esc: pause })[b.dataset.k]();
 });
 $('dlg').onclick = () => dcur && advanceDlg();
 
@@ -2358,7 +2365,7 @@ const game = window.game = (function () {
     ['χαρτοφυλάκιο (2) στο σημάδι του', async () => { await goto(15, 8); await walk('R'); fire('Enter'); await dialog(); fire('e'); await dialog(); await walk('R'); await goto(17, 7); await walk('DD'); await dialog(); }, () => F.fit_case && F.projects && S.inv.includes('projects') && !F.secret],
     ['καναπές (3) στο σημάδι του: ανοίγει η κρύπτη', async () => { await goto(12, 4); await walk('D'); fire('Enter'); await dialog(); await walk('DDDDD'); await dialog(); }, () => F.secret],
     ['χρηματοκιβώτιο, τα γυαλιά ανάβουν μόνα τους', async () => { await goto(16, 1); await walk('U'); fire('Enter'); await dialog(); await idle(); await dialog(); }, () => F.safe && F.glasses && F.bit && S.inv.includes('glasses') && !termOpen],
-    ['πίνακας ρεύματος: ανάβουν τα φώτα', async () => { await goto(14, 1); await walk('U'); fire('Enter'); await dialog(); }, () => F.power && S.step === STEPS.findIndex(s => s.goal.startsWith('Πήγαινε στην πόρτα'))],
+    ['πίνακας ρεύματος (E): ανάβουν τα φώτα', async () => { await goto(14, 1); await walk('U'); fire('e'); await dialog(); }, () => F.power && S.step === STEPS.findIndex(s => s.goal.startsWith('Πήγαινε στην πόρτα'))],
     ['δείχνεις την πόρτα στον Bit: ανοίγει το τερματικό', async () => { await goto(11, 4); await walk('L'); await dialog(); }, () => F.showDoor && termOpen],
     ['cd tools', () => type('cd tools'), () => F.cdTools],
     ['ls στο tools', () => type(T('ls', 'dir')), () => F.lsTools],
@@ -2372,7 +2379,7 @@ const game = window.game = (function () {
       () => F.doorA && passable(10, 4) && !PIN],
     ['πόρτα «ΙΔΙΩΤΙΚΟ»: στοιχείο', async () => { await goto(12, 1); await walk('U'); fire('Enter'); await dialog(); }, () => F.c_private && F.c_safe && F.c_truck && F.c_letter],
     ['ντουλάπι: σηκώνεται, ανοίγει με E, ημερολόγιο', async () => { await goto(17, 2); await walk('U'); fire('Enter'); await dialog(); fire('e'); await dialog(); }, () => F.c_tests && F.c_project && S.inv.includes('testlog')],
-    ['ασανσέρ στον διάδρομο: κουμπί, λάθος όροφος, ισόγειο', async () => { await goto(6, 10); await walk('D'); fire('Enter'); await dialog(); await goto(5, 11); await idle(); await dialog();
+    ['ασανσέρ στον διάδρομο: κουμπί, λάθος όροφος, ισόγειο', async () => { await goto(6, 10); await walk('D'); fire('e'); await dialog(); await goto(5, 11); await idle(); await dialog();
       const pick = f => MENU.items.find(i => i.label() === f).act(); pick('3'); await dialog(); pick('Ι'); await dialog(); await idle(); }, () => S.room === 'B' && F.liftA && F.liftWarn && !LIFT && screen === 'game'],
     ['cd στην πόρτα', async () => { await dialog(); fire('g'); await type(T('cd net/door-b', 'cd net\\door-b')); }, () => F.cdDoor],
     ['lock.cfg', async () => { await type(T('ls', 'dir')); await type(T('cat lock.cfg', 'type lock.cfg')); }, () => F.lock],
