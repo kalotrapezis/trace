@@ -258,16 +258,16 @@ const BOT_IMG = mk(BOT_ROWS, BOT_PAL), BOT_IMG_OFF = mk(BOT_ROWS, BOT_OFF), BIT_
 const ROOMS = {
   A: { name: 'Το καμένο εργαστήριο', solved: 'ventA', sparks: [[3, 0], [8, 11], [19, 8]], marks: { plant: ['18,4', '18,5', '18,6'], sofa: ['12,10', '13,10', '14,10'], case: ['17,10', '18,10'] }, floor: ['#c9d1db', '#c1c9d4', '#aab4c1'], wall: ['#2b313c', '#5a6577', '#454f5f'], map: [
     '############q#Π#Z###',
-    '#r,.......#......UU#',
+    '#r,.......#Λ.....UU#',
     '#,....r...#..DDD...#',
     '#.........#........#',
-    '#...B.....J....Κ..M#',
+    '#...B.....J.......M#',
     '#.........#.Σ..g..*N',
-    '#..r......#.....Λ.M#',
+    '#..r......#.......M#',
     '#.,.......V..W.....#',
     '#....,....#.....Χ..#',
     '#.r.......#........#',
-    'ΞP....,..r#.MMM..MM#',
+    'ΞP....,..r#.MMMΚ.MM#',
     '#####dβ#############'] },
   B: { name: 'Διάδρομος ασφαλείας', solved: 'keycard', sparks: [[14, 0], [19, 9]], ofis: 2, floor: ['#cfd6c4', '#c7cfbb', '#aeb8a2'], wall: ['#2e3a2f', '#5d6e57', '#4a5945'], map: [
     '####################',
@@ -1216,14 +1216,14 @@ const STEPS = [
       say('hero', 'Πρέπει να βρω άλλο τρόπο να μπω.'); },
     hints: () => ['Η πόρτα δεν ανοίγει χωρίς ρεύμα. Ψάξε στον ίδιο τοίχο για άλλο πέρασμα (ο φακός φωτίζει λίγο γύρω σου).', 'Στον τοίχο, πιο κάτω, υπάρχει ένας αεραγωγός. Είναι ψηλά: χρειάζεσαι κάτι για να πατήσεις…', 'Σπρώξε το κιβώτιο ακριβώς κάτω από τον αεραγωγό (δίπλα στον τοίχο) και μετά περπάτα πάνω του, προς τον τοίχο. Αν κολλήσει: R.'],
     done: () => F.ventA },
-  { goal: 'Τακτοποίησε το γραφείο όπως ήταν.', start() {
+  { goal: 'Βάλε τα φυτά της θείας όπως ήταν.', start() {
       say('hero', 'Μπήκα! Τα κατάφερα!', () => shot('mess', [
         ['nar', 'Το γραφείο της θείας Δανάης. Ή ό,τι έχει μείνει από αυτό: ο καναπές ανάποδα, τα ντουλάπια κάτω, χαρτιά παντού.'],
         ['hero', 'Και τι χάλι! Κάποιος έψαξε το γραφείο και τα έριξε όλα κάτω. Η θεία το είχε πάντα τόσο τακτοποιημένο…']], () => {
         say('hero', 'Κάτι πρέπει να υπάρχει εδώ μέσα που θα μου επιτρέψει να συνεχίσω… Ίσως πρέπει να ξαναδιαβάσω το γράμμα της θείας.');
         say('nar', LETTER());
         say('hero', '«Το έκρυψα καλά»… και το σπαθίφυλλό της. Αν ξαναφτιάξω το γραφείο όπως ήταν; (Το γράμμα είναι στην τσάντα σου: I. Και κοίτα και το γραφείο της.)'); })); },
-    hints: () => ['Η θεία είχε το γραφείο της πάντα τακτοποιημένο. Ξαναβάλε τα πεσμένα έπιπλα και τα τρία φυτά στη θέση τους. Και θυμήσου το Υ.Γ.: το σπαθίφυλλο θέλει «το φως του παραθύρου».', 'Στο γραφείο της θείας υπάρχει μια παλιά φωτογραφία της· κοίτα τι φαίνεται πίσω της. Η αιθάλη δεν έπιασε εκεί όπου στέκονταν τα πράγματα: καθαρά σημάδια 1 πλακακιού για τις γλάστρες (δίπλα στο παράθυρο), 2 για το χαρτοφυλάκιο, 3 για τον καναπέ. Σήκωσε (Enter) και σπρώξε.', 'Η φωτογραφία στο γραφείο της θείας δείχνει τη σειρά: ο κάκτος πάνω, το σπαθίφυλλο (τα πλατιά φύλλα) στη μέση, στο φως, το κρίνο κάτω. Το χαρτοφυλάκιο κάτω δεξιά, ο καναπές κάτω αριστερά. Πρώτα παραμέρισε το σπαθίφυλλο από τον δρόμο του καναπέ. Αν κολλήσει: R.'],
+    hints: () => ['Η θεία είχε τα φυτά της πάντα στο παράθυρο. Και θυμήσου το Υ.Γ.: το σπαθίφυλλο θέλει «το φως του παραθύρου». Στο γραφείο της υπάρχει και μια παλιά φωτογραφία της· κοίτα τι φαίνεται πίσω της.', 'Δίπλα στο παράθυρο υπάρχουν τρία καθαρά σημάδια για γλάστρες. Σήκωσε κάθε φυτό (Enter) και σπρώξ’ το εκεί. Μια γλάστρα στη γωνία δεν σπρώχνεται έξω: πιάσ’ την (Enter) και τράβηξέ την, περπατώντας προς τα πίσω.', 'Από πάνω προς τα κάτω: κάκτος, σπαθίφυλλο (τα πλατιά φύλλα, στο φως), κρίνο. Το κρίνο είναι στην πάνω αριστερή γωνία: τράβηξέ το κάτω και μετά δεξιά. Ο κάκτος είναι κάτω: τράβηξέ τον πάνω. Αν κολλήσει: R.'],
     done: () => F.secret },
   { goal: 'Δες τι κρυβόταν πίσω από τον τοίχο.', start() { say('hero', 'Πίσω από τον τοίχο… ένα χρηματοκιβώτιο! Γι’ αυτό δεν το βρήκε κανείς.'); },
     hints: () => ['Η κρύπτη άνοιξε στον πάνω τοίχο, δεξιά από το γραφείο.', 'Το χρηματοκιβώτιο έχει σαρωτή για δαχτυλικό αποτύπωμα. Δοκίμασε κι ας μην πιστεύεις ότι θα ανοίξει!', 'Στάσου ακριβώς κάτω από την κρύπτη, πάτα ↑ και μετά Enter.'],
@@ -1716,12 +1716,12 @@ function checkSecret() {  // ο μηχανισμός της Δανάης: καν
   const fits = k => PLANTS.includes(k) ? onMark(find(k)) : fitsBig(k);
   const fresh = ['sofa', 'case'].concat(PLANTS).filter(k => fits(k) && !F['fit_' + k]);
   fresh.forEach(k => { F['fit_' + k] = 1; });
-  const big = fitsBig('sofa') && fitsBig('case'), plants = PLANTS.every(fits);
+  const plants = PLANTS.every(fits);  // ο μηχανισμός κοιτά μόνο τα φυτά (τα έπιπλα: για την ιστορία και για τα αντικείμενα)
   const order = ['kak', 'w', 'lily'].every((k, i) => find(k)[0] + ',' + find(k)[1] === M.plant[i]);  // από πάνω προς τα κάτω, όπως στη φωτογραφία
-  if (big && plants && order) {
+  if (plants && order) {
     F.secret = 1; SFX.open(); shakeUntil = performance.now() + 500;
-    say('hero', 'Το γραφείο είναι ξανά όπως ήταν… Κλικ! Το πλακάκι κάτω από το σπαθίφυλλο βούλιαξε λίγο: ζυγαριά!', revealSafe);
-  } else if (big && plants) {
+    say('hero', 'Τα φυτά της θείας, ξανά όπως ήταν… Κλικ! Το πλακάκι κάτω από το σπαθίφυλλο βούλιαξε λίγο: ζυγαριά!', revealSafe);
+  } else if (plants) {
     const key = PLANTS.map(k => find(k).slice(0, 2).join(',')).join(' ');
     if (F.wrongAt !== key) { F.wrongAt = key; beep(200, .15, 'triangle', .05); say('hero', 'Όχι… Δεν το θυμάμαι ακριβώς έτσι το γραφείο της θείας. Τα φυτά ήταν κάπως αλλιώς.'); }
   } else if (fresh.length) { SFX.pick(); say('hero', OBJ[fresh[0]].fit + (PLANTS.includes(fresh[0]) ? ' Τίποτα ακόμα… Ίσως πρέπει να μπουν όλα όπως ήταν.' : '')); }
@@ -2512,10 +2512,12 @@ const game = window.game = (function () {
     ['κιβώτιο κάτω από τον αεραγωγό', async () => { await goto(3, 4); await walk('RRRRR'); await goto(9, 3); await walk('DDD'); await goto(8, 7); await walk('R'); await dialog(); await idle(); },
       () => F.ventA && S.px === 11 && S.py === 7],
     ['σπαθίφυλλο: σηκώνεται, πάει στο φως', async () => { await goto(12, 7); await walk('R'); fire('Enter'); await dialog(); await walk('RRRRR'); await goto(18, 8); await walk('UU'); await dialog(); }, () => F.fit_w && !F.secret],
-    ['κάκτος και κρίνο στα άλλα δύο σημάδια', async () => { await goto(14, 4); await walk('R'); fire('Enter'); await dialog(); await walk('RRR'); await dialog(); await goto(15, 6); await walk('R'); fire('Enter'); await dialog(); await walk('RR'); await dialog(); },
-      () => F.fit_kak && F.fit_lily && !F.secret],
     ['χαρτοφυλάκιο (2) στο σημάδι του', async () => { await goto(15, 8); await walk('R'); fire('Enter'); await dialog(); fire('e'); await dialog(); await walk('R'); await goto(17, 7); await walk('DD'); await dialog(); }, () => F.fit_case && F.projects && S.inv.includes('projects') && !F.secret],
-    ['καναπές (3) στο σημάδι του: ανοίγει η κρύπτη', async () => { await goto(12, 4); await walk('D'); fire('Enter'); await dialog(); await walk('DDDDD'); await dialog(); }, () => F.secret],
+    ['καναπές (3) στο σημάδι του (η κρύπτη ακόμα κλειστή)', async () => { await goto(12, 4); await walk('D'); fire('Enter'); await dialog(); await walk('DDDDD'); await dialog(); }, () => F.fit_sofa && !F.secret],
+    ['κάκτος: τον τραβάς από κάτω πάνω και τον σπρώχνεις στο παράθυρο', async () => { await goto(15, 9); await walk('D'); fire('Enter'); await dialog(); fire('Enter'); await dialog(); await walk('UUUUUU'); fire('Enter'); await goto(14, 4); await walk('RRR'); await dialog(); },
+      () => F.fit_kak && !F.secret],
+    ['κρίνο: από τη γωνία, τράβηγμα κάτω και δεξιά · ανοίγει η κρύπτη', async () => { await goto(11, 2); await walk('U'); fire('Enter'); await dialog(); fire('Enter'); await walk('DDDDD'); fire('Enter');
+      await goto(12, 6); await walk('L'); fire('Enter'); await walk('RRRRRR'); fire('Enter'); await goto(16, 6); await walk('R'); await dialog(); }, () => F.fit_lily && F.secret],
     ['χρηματοκιβώτιο, τα γυαλιά ανάβουν μόνα τους', async () => { await goto(16, 1); await walk('U'); fire('Enter'); await dialog(); await idle(); await dialog(); }, () => F.safe && F.glasses && F.bit && S.inv.includes('glasses') && !termOpen],
     ['πίνακας ρεύματος (E): ανάβουν τα φώτα', async () => { await goto(14, 1); await walk('U'); fire('e'); await dialog(); }, () => F.power && S.step === STEPS.findIndex(s => s.goal.startsWith('Πήγαινε στην πόρτα'))],
     ['δείχνεις την πόρτα στον Bit: ανοίγει το τερματικό', async () => { await goto(11, 4); await walk('L'); await dialog(); }, () => F.showDoor && termOpen],
@@ -2635,11 +2637,10 @@ const game = window.game = (function () {
     check(F.sshIn && D && D.ssh && !D.running && BITLOG.some(t => /Βρήκα: χρήστης «nikos»/.test(t)) && tail(40).includes('σε πρόσεξε'), 'SSH: 3 λάθη → σε προσέχει, ο Bit «χακάρει» τον δικό σου λογαριασμό (με χρόνο)');
     await type('rm bot/shield.sys'); await type('./nani.sh'); await idle(); check(F.duel1 && !D, 'μετά το SSH: τείχος + νανούρισμα → ο φύλακας κοιμάται');
     // τα φυτά: η ζυγαριά θέλει το σπαθίφυλλο στο φως
-    start({ os: 'nix' }); await solve(WALK.findIndex(w => w[0].startsWith('καναπές')), []);
-    const P = k => roomState('A').crates.find(c => c[2] === k);
-    P('w')[1] = 4; P('kak')[1] = 5;
-    await goto(12, 4); await walk('D'); fire('Enter'); await dialog(); await walk('DDDDD');
-    check(/αλλιώς/.test((dcur && dcur.text) || '') && !F.secret, 'φυτά σε λάθος θέσεις: «τα φυτά ήταν κάπως αλλιώς»'); await dialog();
+    start({ os: 'nix' }); await solve(WALK.findIndex(w => w[0].startsWith('κάκτος')), []);
+    const P = k => roomState('A').crates.find(c => c[2] === k), put = (k, y) => { const c = P(k); c[0] = 18; c[1] = y; c[4] = 1; };
+    put('w', 4); put('kak', 5); put('lily', 6); checkSecret();
+    check(/αλλιώς/.test((dcur && dcur.text) || '') && !F.secret, 'φυτά σε λάθος θέσεις: «τα φυτά ήταν κάπως αλλιώς» (μόνο τα φυτά μετράνε)'); await dialog();
     P('w')[1] = 5; P('kak')[1] = 6; P('lily')[1] = 4; checkSecret();
     check(!F.secret && /αλλιώς/.test((dcur && dcur.text) || ''), 'σπαθίφυλλο στο φως αλλά κάκτος/κρίνο ανάποδα: ακόμα όχι'); await dialog();
     P('kak')[1] = 4; P('lily')[1] = 6; checkSecret(); await dialog();
