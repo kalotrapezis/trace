@@ -104,6 +104,10 @@ table.cmds td.alt{color:#7f93a5;font-family:Consolas,monospace}
 #pinBox{display:flex;gap:12px;justify-content:center;margin:16px}
 #pinBox span{width:56px;height:70px;border:3px solid #39d0ff;border-radius:10px;font:bold 40px Consolas,monospace;display:flex;align-items:center;justify-content:center;color:#5dff9a;background:#06121c}
 #pinMsg{min-height:1.4em}
+#pinPad{display:grid;grid-template-columns:repeat(3,60px);gap:8px;justify-content:center;margin:4px auto 10px}
+#pinPad button{height:46px;font:bold 22px Consolas,monospace;border:2px solid #39d0ff;border-radius:8px;background:#0b1a26;color:#e6edf3;cursor:pointer}
+#pinPad button:hover{background:#163246}
+#pin.ok #pinBox span{border-color:#5dff9a}
 </style>
 </head>
 <body>
@@ -136,7 +140,7 @@ table.cmds td.alt{color:#7f93a5;font-family:Consolas,monospace}
 </div><div id="bitSide"><canvas class="bitFace" width="24" height="24"></canvas><div class="name">Bit</div><div id="bubbles"></div><div class="tip">F1: βοήθεια από τον Bit</div></div></div>
 <div id="menu" class="screen hidden"><div class="panel" id="mPanel"><h1 id="mTitle"></h1><div class="sub" id="mSub"></div><div id="mExtra"></div><div class="opts" id="mOpts"></div><div class="mhelp" id="mHelp"></div></div></div>
 <div id="end" class="screen hidden"><div class="panel" id="endPanel"></div></div>
-<div id="pin" class="screen hidden"><div class="panel"><h1>door-a · ΚΩΔΙΚΟΣ</h1><div class="sub" id="pinMsg"></div><div id="pinBox"></div><div class="mhelp">0–9 ψηφία · Backspace σβήσιμο · Enter δοκιμή · Esc κλείσιμο</div></div></div>
+<div id="pin" class="screen hidden"><div class="panel"><h1>door-a · ΚΩΔΙΚΟΣ</h1><div class="sub" id="pinMsg"></div><div id="pinBox"></div><div id="pinPad"></div><div class="mhelp">0–9 ή κλικ στα κουμπιά · Backspace σβήσιμο · Esc κλείσιμο · στα 4 ψηφία ελέγχει μόνο του</div></div></div>
 
 <script>
 'use strict';
@@ -317,6 +321,7 @@ const SAVE = 'ixnos-ch1-v4';  // άλλαξε το v όταν αλλάζουν �
 try { ['ixnos-ch1', 'ixnos-ch1-v2', 'ixnos-ch1-v3'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
 let S = null, F = {};
 const C = (nix, win) => S && S.os === 'win' ? win : nix;
+const code = () => S.code || (S.code = String(1000 + Math.floor(Math.random() * 9000)));  // ο κωδικός της door-a (παλιές αποθηκεύσεις δεν τον είχαν)
 const tx = s => String(s).replace(/\{([^|}]*)\|([^}]*)\}/g, (_, m, f) => S && S.hero === 'girl' ? f : m).replace(/\{name\}/g, S ? S.name : '');
 
 const LOG = [
@@ -359,19 +364,18 @@ const DATA = {
 const GEN = {
   readme: () => 'ΓΥΑΛΙΑ GLS-07 · πρωτότυπο · ΔΟΚΙΜΕΣ BETA\n\nΑν τα φοράς εσύ, ' + S.name + ', τότε κάτι πήγε στραβά.\nΟ Bit θα σε βοηθήσει. Άκουγέ τον.\n\nΣε εμπιστεύομαι.\n— Δανάη',
   exe: n => n.x === 'scan' ? C('#!/bin/bash\n# Bit: βρίσκει τους υπολογιστές του δικτύου γύρω μας\nnetscan --near --make-folders net', '@echo off\nREM Bit: βρίσκει τους υπολογιστές του δικτύου γύρω μας\nnetscan /near /folders net')
-    : n.x === 'open' ? C('#!/bin/bash\n# Bit: λέει στον central «άνοιξε την door-a» (εντολή συντήρησης)\nsend --to central MAINT OPEN door-a', '@echo off\nREM Bit: λέει στον central «άνοιξε την door-a» (εντολή συντήρησης)\nsend /to central MAINT OPEN door-a')
     : C('#!/bin/bash\n# Bit: νανούρισμα για ρομπότ\nsend --to bot sleep', '@echo off\nREM Bit: νανούρισμα για ρομπότ\nsend /to bot sleep'),
   letter: () => LETTER(),
-  doors: () => 'ΚΕΝΤΡΙΚΟΣ ΥΠΟΛΟΓΙΣΤΗΣ ΚΤΙΡΙΟΥ · ΠΟΡΤΕΣ\ndoor-a (γραφείο Δ. Αλεξίου): ' + (F.doorA ? 'ΑΝΟΙΧΤΗ' : 'ΚΛΕΙΔΩΜΕΝΗ · ανοίγει με κωδικό') + '\ndoor-b (διάδρομος): ' + (F.doorB ? 'ΑΝΟΙΧΤΗ' : 'ΚΛΕΙΔΩΜΕΝΗ · ανοίγει με κάρτα φύλακα') + '\n\nΣΥΝΤΗΡΗΣΗ: ο central μπορεί να ανοίξει κάθε πόρτα χωρίς κωδικό,\nαν του το ζητήσει πρόγραμμα με την εντολή MAINT OPEN.',
-  lockA: () => F.doorA ? 'ΠΟΡΤΑ door-a\nκατάσταση: ΑΝΟΙΧΤΗ' : 'ΠΟΡΤΑ door-a (γραφείο Δ. Αλεξίου)\nκατάσταση: ΚΛΕΙΔΩΜΕΝΗ\nκωδικός: ****  (κρυφός)\nπροσπάθειες: 3, μετά μπλοκάρει\nανοίγει με: κωδικό ή εντολή ΑΝΟΙΞΕ από πρόγραμμα',
+  doors: () => 'ΚΕΝΤΡΙΚΟΣ ΥΠΟΛΟΓΙΣΤΗΣ ΚΤΙΡΙΟΥ · ΠΟΡΤΕΣ\ndoor-a (γραφείο Δ. Αλεξίου): ' + (F.doorA ? 'ΑΝΟΙΧΤΗ' : F.pinBlocked ? 'ΜΠΛΟΚΑΡΙΣΜΕΝΗ (3 λάθη)' : 'ΚΛΕΙΔΩΜΕΝΗ · ανοίγει με κωδικό') + '\ndoor-b (διάδρομος): ' + (F.doorB ? 'ΑΝΟΙΧΤΗ' : 'ΚΛΕΙΔΩΜΕΝΗ · ανοίγει με κάρτα φύλακα') + '\n\nRESET: αν η door-a μπλοκάρει, γράψε έναν νέο 4ψήφιο κωδικό στο αρχείο door-a.code.\nΗ πόρτα ξεκινά από την αρχή, με τον νέο κωδικό.',
+  lockA: () => F.doorA ? 'ΠΟΡΤΑ door-a\nκατάσταση: ΑΝΟΙΧΤΗ' : 'ΠΟΡΤΑ door-a (γραφείο Δ. Αλεξίου)\nκατάσταση: ' + (F.pinBlocked ? 'ΜΠΛΟΚΑΡΙΣΜΕΝΗ (3 λάθη)' : 'ΚΛΕΙΔΩΜΕΝΗ') + '\nκωδικός (ROM): ' + code() + '\nπροσπάθειες: 3, μετά μπλοκάρει\nreset: μόνο από τον central',
   lockB: () => F.doorB ? 'ΠΟΡΤΑ door-b\nκατάσταση: ΑΝΟΙΧΤΗ' : 'ΠΟΡΤΑ door-b\nκατάσταση: ΚΛΕΙΔΩΜΕΝΗ\nάνοιγμα: όταν βρεθεί σε αυτόν τον φάκελο το αρχείο keycard.key\n(η κάρτα του φύλακα)',
 };
 const ext = () => S.os === 'win' ? '.bat' : '.sh';
 function fresh(hero, name, os, calm) {
-  const s = { inv: ['letter'], hero, name, os, calm, step: 0, room: 'A', px: 1, py: 10, dir: 'up', flags: {}, rooms: {}, hints: 0,
+  const s = { inv: ['letter'], hero, name, os, calm, code: String(1000 + Math.floor(Math.random() * 9000)), step: 0, room: 'A', px: 1, py: 10, dir: 'up', flags: {}, rooms: {}, hints: 0,
     fs: { d: { 'readme.txt': { gen: 'readme' } } },
     devices: {
-      A: { d: { 'door-a': { d: { 'lock.cfg': { gen: 'lockA' } } }, central: { d: { 'doors.cfg': { gen: 'doors' }, 'info.txt': { t: 'CENTRAL · ο κεντρικός υπολογιστής του κτιρίου\nελέγχει: πόρτες, φώτα, συναγερμό' } } } } },
+      A: { d: { 'door-a': { d: { 'lock.cfg': { gen: 'lockA' } } }, central: { d: { 'doors.cfg': { gen: 'doors' }, 'door-a.code': { t: '****' }, 'info.txt': { t: 'CENTRAL · ο κεντρικός υπολογιστής του κτιρίου\nελέγχει: πόρτες, φώτα, συναγερμό' } } } } },
       B: { d: { 'door-b': { d: { 'lock.cfg': { gen: 'lockB' } } }, 'camera-1': { d: { 'video.log': { t: 'ΚΑΜΕΡΑ 1\nκατάσταση: ΕΚΤΟΣ (ζημιά από τη φωτιά)' } } } } },
       C: { d: { server: { d: { 'access.log': { t: LOG.join('\n'), log: 1 }, 'info.txt': { t: 'SERVER ΕΡΓΑΣΤΗΡΙΟΥ ΑΛΕΞΙΟΥ\nΚαταγράφει κάθε είσοδο και κάθε συσκευή στο access.log.' } } } } },
     } };
@@ -721,6 +725,7 @@ const CMD = {
     if (at === 'net/door-b') F.cdDoor = 1;
     if (at === 'tools') F.cdTools = 1;
     if (at === 'net/central') F.cdCentral = 1;
+    if (at === 'net/door-a') F.cdDoorA = 1;
   },
   pwd() { print(shown(walk(cwd).names)); },
   cat(a) {
@@ -728,6 +733,12 @@ const CMD = {
     for (const p of a.flatMap(expand)) {
       const w = resolveOrErr(p); if (!w) continue;
       if (w.n.d) { print(p + ': είναι φάκελος· μπες με cd ή δες τι έχει με ' + C('ls', 'dir'), 'err'); continue; }
+      if (w.names.join('/').toLowerCase() === 'net/door-a/lock.cfg' && !F.lockA && !F.doorA)  // ο Bit σπάει την κρυπτογράφηση
+        return hack('door-a', 'κλειδί αποκρυπτογράφησης', 'lock.cfg: ΑΠΟΚΡΥΠΤΟΓΡΑΦΗΘΗΚΕ', () => {
+          print(txt(w.n)); F.lockA = 1;
+          bitSay('Μπήκαμε! Η κλειδαριά κρατά τον κωδικό στη μνήμη της (ROM): ' + code() + '. Κακή ιδέα να φυλάς κωδικούς σε αρχείο που μπορεί να διαβάσει κάποιος…');
+          after();
+        });
       print(txt(w.n));
       const nm = w.names[w.names.length - 1].toLowerCase();
       if (nm === 'lock.cfg' && w.names.join('/').toLowerCase() === 'net/door-b/lock.cfg') F.lock = 1;
@@ -1047,16 +1058,6 @@ const EXE = {
       after();
     });
   },
-  open() {
-    if (F.doorA) { print('door-a: η πόρτα είναι ήδη ανοιχτή.', 'dim'); return; }
-    if (S.room !== 'A') { print('central: εκτός εμβέλειας (είναι στο γραφείο).', 'err'); bitSay('Το open-door μιλά μόνο με τον central του γραφείου. Εδώ δεν υπάρχει central: η door-b ανοίγει με την κάρτα του φύλακα, μέσα στον φάκελό της.'); return; }
-    hack('central', 'κλειδί συντήρησης', 'MAINT OPEN door-a → Η ΚΛΕΙΔΑΡΙΑ ΑΝΟΙΓΕΙ', () => {
-      F.doorA = 1; beep(500, .4, 'triangle', .05, -300); SFX.open();
-      print('ΣΣΣΣ… η πόρτα γλιστράει και ανοίγει.', 'big');
-      bitSay('Άκουσες; Η πόρτα του γραφείου άνοιξε! Ο δρόμος είναι ανοιχτός.');
-      after();
-    });
-  },
   nani() {
     if (!D) { print('Δεν υπάρχει ρομπότ για νανούρισμα εδώ.', 'dim'); return; }
     if (D.wait) { print('Πρώτα πάτα Enter για να ξεκινήσει η μονομαχία.', 'sys'); return; }
@@ -1074,6 +1075,14 @@ const EXE = {
   },
 };
 function react() {
+  const dc = S.devices.A && child(S.devices.A.d.central, 'door-a.code')[1], dv = dc && txt(dc).trim();
+  if (dc && !/^\*+$/.test(dv)) {  // ο central: νέος κωδικός για τη door-a
+    dc.t = '****'; delete dc.gen;
+    if (!F.pinBlocked) print('central: η door-a δεν είναι μπλοκαρισμένη, ο κωδικός δεν άλλαξε.', 'dim');
+    else if (!/^\d{4}$/.test(dv)) { print('central: ο κωδικός θέλει ακριβώς 4 ψηφία.', 'err'); SFX.err(); }
+    else { S.code = dv; F.pinBlocked = 0; F.pinTries = 0; F.reset = 1; SFX.ok(); print('door-a: RESET · νέος κωδικός δεκτός', 'ok');
+      bitSay('Η πόρτα ξεκίνησε από την αρχή, με τον δικό σου κωδικό: ' + dv + '. Κλείσε τα γυαλιά (Esc) και γράψ’ τον στην πόρτα (E).'); }
+  }
   const db = S.devices.B && S.devices.B.d['door-b'];
   if (db && !F.doorB && child(db, 'keycard.key')[1]) { F.doorB = 1; SFX.open(); print('ΠΟΡΤΑ door-b: ΑΝΟΙΧΤΗ', 'ok'); }
 }
@@ -1114,7 +1123,6 @@ function hint() {
 }
 
 // ---------------- η ιστορία, βήμα-βήμα
-const STEPS_OPEN = () => F.doorA;
 const STEPS = [
   { goal: 'Βρες τρόπο να μπεις στο γραφείο της θείας Δανάης.', start() {
       say('hero', 'Η πόρτα του γραφείου είναι ηλεκτρονική… και δεν έχει ρεύμα. Από εκεί δεν περνάω.');
@@ -1122,7 +1130,7 @@ const STEPS = [
     hints: () => ['Η πόρτα δεν ανοίγει χωρίς ρεύμα. Ψάξε στον ίδιο τοίχο για άλλο πέρασμα (ο φακός φωτίζει λίγο γύρω σου).', 'Στον τοίχο, πιο κάτω, υπάρχει ένας αεραγωγός. Είναι ψηλά: χρειάζεσαι κάτι για να πατήσεις…', 'Σπρώξε το κιβώτιο ακριβώς κάτω από τον αεραγωγό (δίπλα στον τοίχο) και μετά περπάτα πάνω του, προς τον τοίχο. Αν κολλήσει: R.'],
     done: () => F.ventA },
   { goal: 'Τακτοποίησε το γραφείο όπως ήταν.', start() {
-      say('hero', 'Μπήκα! Ωχ… Από αυτή την πλευρά δεν έχει τίποτα να πατήσω. Δεν μπορώ να γυρίσω από τον αεραγωγό.');
+      say('hero', 'Μπήκα! Τα κατάφερα!');
       say('hero', 'Και τι χάλι! Κάποιος έψαξε το γραφείο και τα έριξε όλα κάτω. Η θεία το είχε πάντα τόσο τακτοποιημένο…');
       say('hero', 'Κάτι πρέπει να υπάρχει εδώ μέσα που θα μου επιτρέψει να συνεχίσω… Ίσως πρέπει να ξαναδιαβάσω το γράμμα της θείας.');
       say('nar', LETTER());
@@ -1154,23 +1162,22 @@ const STEPS = [
     coach: () => term(at('tools') ? C('Στο Linux και στο Mac ένα πρόγραμμα τρέχει με ./ μπροστά: «./scan.sh»', 'Στα Windows ένα .bat τρέχει αν γράψεις το όνομά του: «scan.bat»') : 'Γύρνα στο tools: «' + C('cd ~/tools', 'cd \\tools') + '»'),
     hints: () => ['Το scan βρίσκει τους υπολογιστές γύρω μας.', C('Τα προγράμματα του φακέλου τρέχουν με ./ μπροστά από το όνομα.', 'Τα .bat τρέχουν αν γράψεις το όνομά τους.'), C('./scan.sh', 'scan.bat')],
     done: () => F.scan },
-  { goal: 'Μπες στον φάκελο του κεντρικού υπολογιστή.', start() {
-      bitSay('Βρήκαμε τον κεντρικό υπολογιστή, τον central! Ο φάκελός του είναι μέσα στο net, στον αρχικό φάκελο.'); },
-    coach: () => term('Πήγαινε εκεί: «' + C('cd ~/net/central', 'cd \\net\\central') + '»' + (at('tools') ? C(' (ή «cd ../net/central»)', ' (ή «cd ..\\net\\central»)') : '')),
-    hints: () => ['Ο central είναι στον φάκελο net, που βρίσκεται στον αρχικό φάκελο, όχι μέσα στο tools.', C('Με cd .. ανεβαίνεις έναν φάκελο· με ~ ξεκινάς από τον αρχικό.', 'Με cd .. ανεβαίνεις έναν φάκελο· με \\ ξεκινάς από τον αρχικό.'), C('cd ~/net/central', 'cd \\net\\central')],
-    done: () => F.cdCentral },
-  { goal: 'Δες τι ελέγχει ο central.', start() {
-      bitSay('Είσαι μέσα στον central!'); },
-    coach: () => term(at('net/central') ? 'Δες τα αρχεία του («' + C('ls', 'dir') + '») και διάβασε αυτό με τις πόρτες («' + C('cat doors.cfg', 'type doors.cfg') + '»).' : 'Γύρνα στον central: «' + C('cd ~/net/central', 'cd \\net\\central') + '»'),
-    hints: () => ['Δες τα αρχεία του central και διάβασε αυτό για τις πόρτες.', C('ls για να δεις, cat για να διαβάσεις.', 'dir για να δεις, type για να διαβάσεις.'), C('cat doors.cfg', 'type doors.cfg')],
-    done: () => F.doors },
-  { goal: 'Τρέξε το πρόγραμμα open-door του Bit.', start() {
-      S.fs.d.tools.d['open-door' + ext()] = { x: 'open', gen: 'exe' };
-      bitSay('Αυτό ήθελα! Ο central ανοίγει πόρτες χωρίς κωδικό, αν του το ζητήσει πρόγραμμα με την εντολή MAINT OPEN.');
-      bitSay('Μόλις έγραψα ένα τέτοιο πρόγραμμα, το open-door, στον φάκελο tools.'); },
-    coach: () => term(at('tools') ? 'Τρέξ’ το: «' + C('./open-door.sh', 'open-door.bat') + '»' : 'Γύρνα στο tools: «' + C('cd ~/tools', 'cd \\tools') + '»'),
-    hints: () => ['Το open-door είναι στον φάκελο tools.', C('Πήγαινε στο tools με cd και τρέξε το πρόγραμμα με ./ μπροστά.', 'Πήγαινε στο tools με cd και τρέξε το πρόγραμμα με το όνομά του.'), C('cd ~/tools   και μετά   ./open-door.sh', 'cd \\tools   και μετά   open-door.bat')],
-    done: STEPS_OPEN },
+  { goal: 'Μπες στον φάκελο της κλειδαριάς door-a.', start() {
+      bitSay('Το scan βρήκε την κλειδαριά της πόρτας, την door-a! Ο φάκελός της είναι μέσα στο net, στον αρχικό φάκελο.'); },
+    coach: () => term('Πήγαινε εκεί: «' + C('cd ~/net/door-a', 'cd \\net\\door-a') + '»' + (at('tools') ? C(' (ή «cd ../net/door-a»)', ' (ή «cd ..\\net\\door-a»)') : '')),
+    hints: () => ['Η door-a είναι στον φάκελο net, που βρίσκεται στον αρχικό φάκελο, όχι μέσα στο tools.', C('Με cd .. ανεβαίνεις έναν φάκελο· με ~ ξεκινάς από τον αρχικό.', 'Με cd .. ανεβαίνεις έναν φάκελο· με \\ ξεκινάς από τον αρχικό.'), C('cd ~/net/door-a', 'cd \\net\\door-a')],
+    done: () => F.cdDoorA },
+  { goal: 'Βρες τον κωδικό μέσα στις ρυθμίσεις της κλειδαριάς.', start() {
+      bitSay('Είσαι μέσα στην κλειδαριά! Οι ρυθμίσεις της είναι στο lock.cfg, κρυπτογραφημένες. Άσ’ το πάνω μου: εσύ διάβασέ το.'); },
+    coach: () => term(at('net/door-a') ? 'Δες τα αρχεία («' + C('ls', 'dir') + '») και διάβασε τις ρυθμίσεις («' + C('cat lock.cfg', 'type lock.cfg') + '»).' : 'Γύρνα στην κλειδαριά: «' + C('cd ~/net/door-a', 'cd \\net\\door-a') + '»'),
+    hints: () => ['Διάβασε το αρχείο με τις ρυθμίσεις της κλειδαριάς.', C('ls για να δεις, cat για να διαβάσεις.', 'dir για να δεις, type για να διαβάσεις.'), C('cat lock.cfg', 'type lock.cfg')],
+    done: () => F.lockA },
+  { goal: 'Γράψε τον κωδικό στο πληκτρολόγιο της πόρτας (E).', start() { bitSay('Κλείσε τα γυαλιά (Esc), πήγαινε στην πόρτα και πάτα E. Ο κωδικός: ' + code() + '.'); },
+    coach: () => !F.pinBlocked ? (termOpen ? 'Κλείσε τα γυαλιά (Esc), πήγαινε στην πόρτα και πάτα E. Ο κωδικός: ' + code() + '.' : '')
+      : term(at('net/central') ? 'Γράψε έναν νέο κωδικό: «echo 1234 > door-a.code» (όποια 4 ψηφία θες, όχι απαραίτητα 1234)' : 'Πήγαινε στον central: «' + C('cd ~/net/central', 'cd \\net\\central') + '» και διάβασε το doors.cfg.'),
+    hints: () => F.pinBlocked ? ['Η πόρτα μπλόκαρε. Μόνο ο central μπορεί να την ξεκινήσει από την αρχή.', 'Στο net/central, το doors.cfg λέει πώς: νέος κωδικός στο αρχείο door-a.code. Η echo με > γράφει ένα αρχείο από την αρχή.', C('cd ~/net/central   και μετά   echo 1234 > door-a.code', 'cd \\net\\central   και μετά   echo 1234 > door-a.code')]
+      : ['Ο κωδικός είναι στο lock.cfg: ' + code() + '.', 'Κλείσε τα γυαλιά (Esc), στάσου δεξιά από την πόρτα, κοίτα προς τα εκεί (←) και πάτα E.', 'Πάτα ' + code() + ' με τα πλήκτρα ή με το ποντίκι. Στο 4ο ψηφίο ελέγχει μόνο του.'],
+    done: () => F.doorA },
   { goal: 'Πάρε το ασανσέρ για τον διάδρομο, κάτω.', start() {
       bitSay('Η σκάλα έκλεισε, αλλά τώρα που έχουμε ρεύμα, δουλεύει το ασανσέρ: στον κάτω τοίχο της εισόδου. Κάλεσέ το με το κουμπί δίπλα του.');
       bitSay('Τα γυαλιά τα ανοίγεις ξανά όποτε θες με το G.'); },
@@ -1366,44 +1373,66 @@ function openInv() {
 let PIN = null, shakeUntil = 0;
 function openPin() {
   if (busy() || F.doorA) return;
-  PIN = { code: '', tries: 0, msg: 'Γράψε τον κωδικό (4 ψηφία)' };
-  $('pin').classList.remove('hidden'); renderPin(); beep(1200, .05);
+  PIN = { code: '', msg: F.pinBlocked ? 'ΜΠΛΟΚΑΡΙΣΜΕΝΗ: πολλές λάθος προσπάθειες.' : 'Γράψε τον κωδικό (4 ψηφία)', locked: !!F.pinBlocked };
+  $('pinPad').innerHTML = '';
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✕'].forEach(k => {
+    const b = document.createElement('button'); b.textContent = k; b.tabIndex = -1;
+    b.onmousedown = e => e.preventDefault();
+    b.onclick = () => { if (!PIN) return; if (k === '✕') return closePin(pinAdvice); if (k === '⌫') { PIN.code = PIN.code.slice(0, -1); renderPin(); } else pinDigit(k); };
+    $('pinPad').appendChild(b);
+  });
+  $('pin').classList.remove('hidden', 'ok'); renderPin(); beep(1200, .05);
+  if (PIN.locked) { SFX.err(); later(FAST ? 0 : 1300, () => closePin(pinAdvice)); }
 }
 function renderPin() {
   $('pinBox').innerHTML = [0, 1, 2, 3].map(i => '<span>' + (PIN.code[i] || '') + '</span>').join('');
   $('pinMsg').textContent = PIN.msg;
 }
 function closePin(after) { PIN = null; $('pin').classList.add('hidden'); if (after) after(); }
+function pinDigit(dg) {
+  if (!PIN || PIN.locked || PIN.code.length >= 4) return;
+  PIN.code += dg; SFX.key(); renderPin();
+  if (PIN.code.length === 4) later(FAST ? 0 : 250, pinCheck);
+}
+function pinCheck() {
+  if (!PIN) return;
+  if (PIN.code === code()) {
+    PIN.msg = 'ΣΩΣΤΟΣ ΚΩΔΙΚΟΣ'; PIN.locked = true; $('pin').classList.add('ok'); renderPin(); SFX.ok();
+    return later(FAST ? 0 : 700, () => closePin(openDoorA));
+  }
+  F.pinTries = (F.pinTries || 0) + 1; PIN.code = ''; SFX.err();
+  PIN.msg = 'ΛΑΘΟΣ ΚΩΔΙΚΟΣ  (προσπάθεια ' + F.pinTries + ' από 3)';
+  if (F.pinTries >= 3) { F.pinBlocked = 1; PIN.locked = true; PIN.msg = 'ΜΠΛΟΚΑΡΙΣΤΗΚΕ: πολλές λάθος προσπάθειες.'; save(); later(FAST ? 0 : 1300, () => closePin(pinAdvice)); }
+  renderPin();
+}
 function pinKey(e) {
   e.preventDefault();
   const dg = /^[0-9]$/.test(e.key) ? e.key : (/^(Digit|Numpad)([0-9])$/.exec(e.code) || [])[2];
+  if (e.key === 'Escape') return closePin(pinAdvice);
   if (PIN.locked) return;
-  if (dg && PIN.code.length < 4) { PIN.code += dg; SFX.key(); }
-  else if (e.key === 'Backspace') PIN.code = PIN.code.slice(0, -1);
-  else if (e.key === 'Enter') {
-    if (PIN.code.length < 4) PIN.msg = 'Θέλει 4 ψηφία.';
-    else {
-      PIN.tries++; PIN.code = ''; SFX.err();
-      PIN.msg = 'ΛΑΘΟΣ ΚΩΔΙΚΟΣ  (προσπάθεια ' + PIN.tries + ' από 3)';
-      if (PIN.tries >= 3) { PIN.locked = true; PIN.msg = 'ΜΠΛΟΚΑΡΙΣΤΗΚΕ: πολλές λάθος προσπάθειες.'; later(1300, () => closePin(pinAdvice)); }
-    }
-  } else if (e.key === 'Escape') return closePin(pinAdvice);
-  renderPin();
+  if (dg) pinDigit(dg);
+  else if (e.key === 'Backspace') { PIN.code = PIN.code.slice(0, -1); renderPin(); }
+}
+function openDoorA() {
+  F.doorA = 1; beep(500, .4, 'triangle', .05, -300); save();
+  say('hero', 'ΚΛΙΚ! Η πόρτα γλιστράει και ανοίγει! Τα κατάφερα!');
+  if (F.bit) bitSay('Ο δρόμος είναι ανοιχτός!', () => progress()); else progress();
 }
 function doorJ() {  // από μέσα: με τον Bit ξυπνητό, του δείχνεις την πόρτα· αλλιώς δοκιμάζεις κωδικό
   if (!F.power) return F.bit ? bitSay('Η πόρτα δεν έχει ρεύμα: ούτε το πληκτρολόγιο ανάβει. Ψάξε τον πίνακα ρεύματος, σε κάποιον τοίχο.') : say('hero', 'Η πόρτα δεν έχει ρεύμα. Ούτε το πληκτρολόγιο ανάβει.');
   if (F.bit && !F.showDoor) {
     F.showDoor = 1;
-    bitSay('Για να δω… Πληκτρολόγιο για κωδικό, και μετά από 3 λάθη μπλοκάρει. Δεν θα μαντέψουμε.');
-    bitSay('Όμως τέτοιες πόρτες τις ελέγχει συνήθως ένας κεντρικός υπολογιστής. Αν τον βρούμε, θα του ζητήσουμε να την ανοίξει. Ανοίγω το τερματικό!', () => { openTerm(true); progress(); });
+    bitSay('Για να δω… Πληκτρολόγιο για 4ψήφιο κωδικό, και μετά από 3 λάθη μπλοκάρει. Δεν θα μαντέψουμε.');
+    bitSay('Η κλειδαριά όμως είναι ηλεκτρονική: αν είναι στο δίκτυο, μπορώ να μπω μέσα της και να βρω τον κωδικό. Ανοίγω το τερματικό!', () => { openTerm(true); progress(); });
     return;
   }
   openPin();
 }
 function pinAdvice() {
-  if (!F.bit) say('hero', 'Δεν ξέρω τον κωδικό… Πρέπει να βρω άλλο τρόπο να βγω.');
-  else if (S.step >= STEPS.findIndex(s => s.done === STEPS_OPEN)) bitSay('Μη μαντεύεις κωδικούς: μετά από 3 λάθη η κλειδαριά μπλοκάρει. Τρέξε το open-door που σου έφτιαξα!');
-  else bitSay('Μη μαντεύεις κωδικούς. Ας βρούμε τον υπολογιστή που ελέγχει την πόρτα (G για τα γυαλιά).');
+  if (!F.bit) say('hero', F.pinBlocked ? 'Μπλόκαρε! Και τώρα;… Πρέπει να βρω άλλο τρόπο να βγω.' : 'Δεν ξέρω τον κωδικό… Πρέπει να βρω άλλο τρόπο να βγω.');
+  else if (F.pinBlocked) bitSay('Μπλόκαρε! Τώρα μόνο ο κεντρικός υπολογιστής, ο central, μπορεί να την ξεκινήσει από την αρχή, με δικό μας κωδικό. Άνοιξε τα γυαλιά (G).');
+  else if (F.lockA) bitSay('Ο κωδικός είναι ' + code() + '. Τον βρήκαμε στο lock.cfg.');
+  else bitSay('Μη μαντεύεις κωδικούς: μετά από 3 λάθη μπλοκάρει. Ας τον βρούμε μέσα στην κλειδαριά (G για τα γυαλιά).');
 }
 const HEAVY = 'Μεγάλα και πολύ βαριά μπετά και σίδερα. Δεν κουνιούνται με τίποτα.';
 const JTXT = () => F.power ? 'Η πόρτα του γραφείου. Ζητά κωδικό… που δεν ξέρω.' : 'Η πόρτα του γραφείου είναι ηλεκτρονική, και δεν έχει ρεύμα. Δεν ανοίγει με τίποτα.';
@@ -1472,6 +1501,7 @@ function openCab() {  // E: ανοίγεις το ντουλάπι που κοι
   if (busy()) return;
   const [x, y] = facing(), ci = crateAt(x, y), c = ci >= 0 && roomState(S.room).crates[ci];
   if ('L[]'.includes(tile(x, y))) return openLocker(x);
+  if (tile(x, y) === 'J' && !F.doorA) return S.px > x ? doorJ() : say('hero', JTXT());
   if (c && c[2] === 'case') {
     if (!c[4]) return say('hero', 'Είναι πεσμένο. Πρώτα να το σηκώσω (Enter).');
     if (F.projects) return say('hero', 'Το έψαξα ήδη. Τίποτα άλλο.');
@@ -2246,10 +2276,11 @@ const game = window.game = (function () {
     ['cd tools', () => type('cd tools'), () => F.cdTools],
     ['ls στο tools', () => type(T('ls', 'dir')), () => F.lsTools],
     ['scan: βρίσκει τον central', () => type(T('./scan.sh', 'scan.bat')), () => F.scan && !!walk && /central/.test(tail(6))],
-    ['cd στον central', () => type(T('cd ../net/central', 'cd ..\\net\\central')), () => F.cdCentral],
-    ['doors.cfg', async () => { await type(T('ls', 'dir')); await type(T('cat doors.cfg', 'type doors.cfg')); }, () => F.doors],
-    ['open-door: η πόρτα ανοίγει', async () => { await type(T('cd ~/tools', 'cd \\tools')); await type(T('./open-door.sh', 'open-door.bat')); }, () => F.doorA && passable(10, 4)],
-    ['πόρτα «ΙΔΙΩΤΙΚΟ»: στοιχείο', async () => { fire('Escape'); await dialog(); await goto(12, 1); await walk('U'); fire('Enter'); await dialog(); }, () => F.c_private && F.c_safe && F.c_truck && F.c_letter],
+    ['cd στην κλειδαριά door-a', () => type(T('cd ../net/door-a', 'cd ..\\net\\door-a')), () => F.cdDoorA],
+    ['lock.cfg: ο Bit σπάει την κρυπτογράφηση, ο κωδικός', async () => { await type(T('ls', 'dir')); await type(T('cat lock.cfg', 'type lock.cfg')); await idle(); }, () => F.lockA && tail(8).includes(S.code)],
+    ['E στην πόρτα, ο κωδικός: ανοίγει', async () => { fire('Escape'); await dialog(); await goto(11, 4); await walk('L'); fire('e'); for (const d of S.code) fire(d); await sleep(40); await dialog(); },
+      () => F.doorA && passable(10, 4) && !PIN],
+    ['πόρτα «ΙΔΙΩΤΙΚΟ»: στοιχείο', async () => { await goto(12, 1); await walk('U'); fire('Enter'); await dialog(); }, () => F.c_private && F.c_safe && F.c_truck && F.c_letter],
     ['ντουλάπι: σηκώνεται, ανοίγει με E, ημερολόγιο', async () => { await goto(17, 2); await walk('U'); fire('Enter'); await dialog(); fire('e'); await dialog(); }, () => F.c_tests && F.c_project && S.inv.includes('testlog')],
     ['ασανσέρ στον διάδρομο: κουμπί, λάθος όροφος, ισόγειο', async () => { await goto(6, 10); await walk('D'); fire('Enter'); await dialog(); await goto(5, 11); await idle(); await dialog();
       const pick = f => MENU.items.find(i => i.label() === f).act(); pick('3'); await dialog(); pick('Ι'); await dialog(); await idle(); }, () => S.room === 'B' && F.liftA && F.liftWarn && !LIFT && screen === 'game'],
@@ -2310,7 +2341,8 @@ const game = window.game = (function () {
     check(!PIN && /ρεύμα/.test((dcur && dcur.text) || ''), 'χωρίς ρεύμα: η πόρτα δεν ανάβει καν'); await dialog();
     F.power = 1; await walk('L');
     check(PIN && !passable(10, 4), 'με ρεύμα: η πόρτα του γραφείου ζητά κωδικό από μέσα');
-    for (const d of '1234') fire(d); fire('Enter'); check(PIN.tries === 1 && /ΛΑΘΟΣ/.test(PIN.msg), 'λάθος κωδικός: «ΛΑΘΟΣ ΚΩΔΙΚΟΣ»');
+    const bad = S.code === '1111' ? '2222' : '1111';
+    for (const d of bad) fire(d); await sleep(30); check(F.pinTries === 1 && /ΛΑΘΟΣ/.test(PIN.msg), 'λάθος κωδικός: στα 4 ψηφία ελέγχει μόνο του, «ΛΑΘΟΣ ΚΩΔΙΚΟΣ»');
     fire('Escape'); await dialog(); check(!PIN && !F.doorA, 'Esc: κλείνει, η πόρτα μένει κλειστή');
     await goto(11, 7); await walk('L'); check(S.px === 11, 'από μέσα δεν γυρίζεις από τον αεραγωγό');
     await goto(12, 7); await walk('R'); check(S.px === 12 && roomState('A').crates.some(c => c[2] === 'w' && c[0] === 13 && !c[4]), 'πεσμένο σπαθίφυλλο: δεν σπρώχνεται πριν το σηκώσεις');
@@ -2330,6 +2362,16 @@ const game = window.game = (function () {
     sofa[0] = 12; sofa[1] = 7; sofa[4] = 1; S.px = 15; S.py = 7; fire('ArrowLeft'); await dialog();
     check(F.cabX17 && F.testsLost && sofa[4] === 0 && !S.inv.includes('testlog'), 'ντουλάπι + καναπές: ανεβαίνεις και καταρρέουν· το κλειστό ντουλάπι χάνει ό,τι είχε');
     S.px = 12; S.py = 7; S.dir = 'left'; fire('e'); check(/Δεν ανοίγει πια/.test((dcur && dcur.text) || ''), 'τσαλακωμένο ντουλάπι: δεν ανοίγει'); await dialog();
+    // 3 λάθη: μπλοκάρει· ο central την ξεκινά από την αρχή με δικό μας κωδικό
+    start({ os: 'nix' }); await solve(WALK.findIndex(w => w[0].startsWith('E στην πόρτα')), []); fire('Escape'); await dialog();
+    await goto(11, 4); await walk('L'); fire('e'); const wr = S.code === '1111' ? '2222' : '1111';
+    for (let t = 0; t < 3; t++) { for (const d of wr) fire(d); await sleep(30); }
+    await sleep(30); check(F.pinBlocked && !PIN && /central/.test((dcur && dcur.text) || ''), '3 λάθη: μπλοκάρει, ο Bit λέει για τον central'); await dialog();
+    fire('e'); await sleep(30); check(!PIN || PIN.locked, 'μπλοκαρισμένη: το πληκτρολόγιο δεν δέχεται'); await sleep(30); await dialog();
+    fire('g'); await type('cd ~/net/central'); await type('cat doors.cfg'); await type('echo 4321 > door-a.code');
+    check(S.code === '4321' && !F.pinBlocked && /RESET/.test(tail(4)), 'central: echo νέου κωδικού στο door-a.code → reset');
+    fire('Escape'); await dialog(); await goto(11, 4); await walk('L'); fire('e'); for (const d of '4321') fire(d); await sleep(40); await dialog();
+    check(F.doorA, 'ο νέος κωδικός ανοίγει την πόρτα');
     // τα φυτά: η ζυγαριά θέλει το σπαθίφυλλο στο φως
     start({ os: 'nix' }); await solve(WALK.findIndex(w => w[0].startsWith('καναπές')), []);
     const P = k => roomState('A').crates.find(c => c[2] === k);
