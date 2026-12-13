@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ΙΧΝΟΣ · Κεφάλαιο 1</title>
+<title>ΙΧΝΟΣ · Act 1 · The Origin</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:#07090e;color:#e6edf3;font-family:'Trebuchet MS','Segoe UI',Tahoma,sans-serif}
@@ -2302,7 +2302,7 @@ function title() {
   screen = 'title'; SCENE = 'title';
   $('hud').classList.add('hidden'); $('end').classList.add('hidden'); $('term').classList.add('hidden'); termOpen = false;
   const sv = loadSave();
-  showMenu({ big: true, title: 'ΙΧΝΟΣ', sub: 'Κεφάλαιο 1 · Το καμένο εργαστήριο', items: [
+  showMenu({ big: true, title: 'ΙΧΝΟΣ', sub: 'Act 1 · The Origin', items: [
     { label: () => 'Νέο παιχνίδι', act: wizHero },
     { label: () => 'Συνέχεια', off: !sv, act: () => { S = sv; F = S.flags; if (S.rooms.B && !S.rooms.B.v2) delete S.rooms.B; if (S.rooms.A && !F.secret && !S.rooms.A.crates.some(c => c[2] === 'kak')) delete S.rooms.A; if (F.doorA) F.power = 1; if (F.scan) F.mount = 1; closeMenu(); startGame(true); } }] });
 }
@@ -2393,7 +2393,7 @@ const CMD_ROWS = [['Δείχνω τα αρχεία', 'ls', 'dir'], ['Μπαίν�
   ['Καθαρίζω την οθόνη', 'clear', 'cls'], ['Συμπληρώνω ονόματα · προηγούμενες εντολές', 'Tab · ↑', 'Tab · ↑']];
 function exportPdf() {  // φύλλο με τις εντολές για εκτύπωση· στο παράθυρο εκτύπωσης: «Αποθήκευση ως PDF»
   const me = S && S.os === 'win' ? 2 : 1, sh = $('printSheet');
-  sh.innerHTML = '<h1>ΙΧΝΟΣ · Οι εντολές που έμαθα</h1><p>' + esc(S ? S.name : '') + ' · Κεφάλαιο 1 · ' + new Date().toLocaleDateString('el-GR') + '</p>' +
+  sh.innerHTML = '<h1>ΙΧΝΟΣ · Οι εντολές που έμαθα</h1><p>' + esc(S ? S.name : '') + ' · Act 1 · The Origin · ' + new Date().toLocaleDateString('el-GR') + '</p>' +
     '<table><tr><th>Τι κάνω</th><th>' + (me === 2 ? 'Windows' : 'Linux / Mac') + '</th><th>' + (me === 2 ? 'Linux / Mac' : 'Windows') + '</th></tr>' +
     CMD_ROWS.map(r => '<tr><td>' + r[0] + '</td><td class="me">' + esc(r[me]) + '</td><td>' + esc(r[3 - me]) + '</td></tr>').join('') + '</table>' +
     '<p class="tip">Μυστικό του Bit: οι κωδικοί δεν φυλάγονται σε αρχεία· διάλεξε κωδικό που θυμάσαι αλλά δεν μαντεύεται. Και σε ανοιχτό WiFi, προσοχή!</p>';
@@ -2404,14 +2404,14 @@ function endChapter() {
   const stars = [1, F.duelClean, !F.logMistake];
   const rows = CMD_ROWS;
   const me = S.os === 'win' ? 2 : 1;
-  $('endPanel').innerHTML = '<h1>Τέλος κεφαλαίου 1</h1><div class="sub">Η Δανάη ζει! Την πήγαν στο λιμάνι, στην αποθήκη 7.<br>Όμως η Evil Corp ξέρει πού μένεις…</div>' +
+  $('endPanel').innerHTML = '<h1>Τέλος · Act 1 · The Origin</h1><div class="sub">Η Δανάη ζει! Την πήγαν στο λιμάνι, στην αποθήκη 7.<br>Όμως η Evil Corp ξέρει πού μένεις…</div>' +
     '<div class="stars">' + stars.map(s => s ? '★' : '<i>★</i>').join('') + '</div>' +
-    '<div class="why">★ τέλος κεφαλαίου · ★ μονομαχία χωρίς χαμένα αρχεία · ★ καθαρά logs χωρίς λάθος σβήσιμο</div>' +
+    '<div class="why">★ τέλος του Act 1 · ★ μονομαχία χωρίς χαμένα αρχεία · ★ καθαρά logs χωρίς λάθος σβήσιμο</div>' +
     '<div class="sub">Στοιχεία που βρήκες: ' + found().length + ' από ' + Object.keys(CLUES).length + (found().length < Object.keys(CLUES).length ? ' · τα υπόλοιπα κρύβονται στα δωμάτια (Enter σε ό,τι βλέπεις)' : ' · όλα!') + '</div>' +
     '<table class="cmds"><tr><th>Τι κάνω</th><th>' + (me === 2 ? 'Windows' : 'Linux / Mac') + '</th><th>' + (me === 2 ? 'Linux / Mac' : 'Windows') + '</th></tr>' +
     rows.map(r => '<tr><td>' + r[0] + '</td><td class="me">' + esc(r[me]) + '</td><td class="alt">' + esc(r[3 - me]) + '</td></tr>').join('') + '</table>' +
     '<button class="btn" id="pdfBtn" onclick="exportPdf()"><b>P</b> Εξαγωγή εντολών σε PDF</button>' +
-    '<div class="sub">Κεφάλαιο 2 · σύντομα</div><div class="mhelp">P: εξαγωγή εντολών σε PDF · Enter: αρχική οθόνη</div>';
+    '<div class="sub">Act 2 · The Connection · σύντομα</div><div class="mhelp">P: εξαγωγή εντολών σε PDF · Enter: αρχική οθόνη</div>';
   $('end').classList.remove('hidden'); SFX.ok();
   if (!NOSAVE) try { localStorage.removeItem(SAVE); } catch (e) {}  // δοκιμαστικό παιχνίδι: δεν σβήνει την αποθήκευση του παίκτη
 }
