@@ -2252,7 +2252,7 @@ function endChapter() {
     rows.map(r => '<tr><td>' + r[0] + '</td><td class="me">' + esc(r[me]) + '</td><td class="alt">' + esc(r[3 - me]) + '</td></tr>').join('') + '</table>' +
     '<div class="sub">Κεφάλαιο 2: Το λιμάνι · σύντομα</div><div class="mhelp">Enter: αρχική οθόνη</div>';
   $('end').classList.remove('hidden'); SFX.ok();
-  try { localStorage.removeItem(SAVE); } catch (e) {}
+  if (!NOSAVE) try { localStorage.removeItem(SAVE); } catch (e) {}  // δοκιμαστικό παιχνίδι: δεν σβήνει την αποθήκευση του παίκτη
 }
 
 // ---------------- πληκτρολόγιο
