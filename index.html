@@ -76,6 +76,12 @@ mark{background:#ffd23f;color:#000;border-radius:2px}
 table.cmds{border-collapse:collapse;margin:14px auto;font-size:clamp(13px,1.5vw,17px)}
 table.cmds td,table.cmds th{border:1px solid #2c3e50;padding:5px 10px;text-align:left}
 table.cmds th{color:#39d0ff}
+#pdfBtn{display:block;margin:6px auto 0}
+#printSheet{display:none}
+@media print{body>*{display:none!important}#printSheet{display:block!important;color:#000;background:#fff;font-family:Arial,sans-serif;padding:10mm}
+#printSheet h1{font-size:22pt;margin:0 0 4mm}#printSheet table{border-collapse:collapse;width:100%;font-size:12pt}
+#printSheet td,#printSheet th{border:1px solid #888;padding:5px 8px;text-align:left}#printSheet th{background:#e8f6fb}
+#printSheet td.me{font-family:Consolas,monospace;font-weight:bold}#printSheet .tip{margin-top:6mm;font-style:italic}}
 table.cmds td.me{color:#5dff9a;font-family:Consolas,monospace;font-weight:bold}
 table.cmds td.alt{color:#7f93a5;font-family:Consolas,monospace}
 .stars{font-size:clamp(40px,6vw,64px);color:#ffd23f;letter-spacing:8px}
@@ -141,6 +147,7 @@ table.cmds td.alt{color:#7f93a5;font-family:Consolas,monospace}
 </div><div id="bitSide"><canvas class="bitFace" width="24" height="24"></canvas><div class="name">Bit</div><div id="bubbles"></div><div class="tip">F1: βοήθεια από τον Bit</div></div></div>
 <div id="menu" class="screen hidden"><div class="panel" id="mPanel"><h1 id="mTitle"></h1><div class="sub" id="mSub"></div><div id="mExtra"></div><div class="opts" id="mOpts"></div><div class="mhelp" id="mHelp"></div></div></div>
 <div id="end" class="screen hidden"><div class="panel" id="endPanel"></div></div>
+<div id="printSheet"></div>
 <div id="pin" class="screen hidden"><div class="panel"><h1>door-a · ΚΩΔΙΚΟΣ</h1><div class="sub" id="pinMsg"></div><div id="pinBox"></div><div id="pinPad"></div><div class="mhelp">0–9 ή κλικ στα κουμπιά · Backspace σβήσιμο · Esc κλείσιμο · στα 4 ψηφία ελέγχει μόνο του</div></div></div>
 
 <script>
@@ -833,7 +840,7 @@ const CMD = {
   help(a) { if (a[0]) return manual(a[0].toLowerCase());  // man grep, help findstr
     const rows = [['δείχνει τα αρχεία', 'ls', 'dir'], ['μπαίνει σε φάκελο · πίσω', 'cd φάκελος · cd ..', 'cd φάκελος · cd ..'], ['διαβάζει αρχείο', 'cat αρχείο', 'type αρχείο'],
       ['τρέχει πρόγραμμα', './όνομα.sh', 'όνομα.bat'], ['συνδέει το δίκτυο', 'mount net', 'net use net'], ['αντιγράφει', 'cp από πού', 'copy από πού'], ['μετακινεί', 'mv από πού', 'move από πού'],
-      ['σβήνει', 'rm αρχείο', 'del αρχείο'], ['ψάχνει λέξη', 'grep λέξη αρχείο', 'findstr λέξη αρχείο'], ['επεξεργάζεται', 'nano αρχείο', 'notepad αρχείο'],
+      ['σβήνει', 'rm αρχείο', 'del αρχείο'], ['ψάχνει λέξη', 'grep λέξη αρχείο', 'findstr λέξη αρχείο'], ['επεξεργάζεται', 'nano αρχείο', 'notepad αρχείο'], ['μπαίνει σε άλλη συσκευή', 'ssh χρήστης@συσκευή', 'ssh χρήστης@συσκευή'],
       ['γράφει σε αρχείο', 'echo κείμενο >> αρχείο', 'echo κείμενο >> αρχείο'], ['καθαρίζει την οθόνη', 'clear', 'cls'], ['βοήθεια από τον Bit', 'bit', 'bit'], ['κλείνει τα γυαλιά', 'exit', 'exit']];
     print('ΕΝΤΟΛΕΣ (' + C('Linux / Mac', 'Windows') + ')', 'ok');
     print(rows.map(r => C(r[1], r[2]).padEnd(26) + r[0]).join('\n'));
@@ -2353,12 +2360,25 @@ function outro() {  // ο δρόμος ήταν ανοιχτός επίτηδε�
   const play = i => { if (i >= cut.length) return endChapter(); SCENE = cut[i][0]; say('nar', cut[i][1], () => play(i + 1)); };
   play(0);
 }
+const CMD_ROWS = [['Δείχνω τα αρχεία', 'ls', 'dir'], ['Μπαίνω σε φάκελο · γυρίζω πίσω', 'cd φάκελος · cd ..', 'cd φάκελος · cd ..'], ['Πάω στον αρχικό φάκελο', 'cd ~', 'cd \\'],
+  ['Διαβάζω αρχείο', 'cat αρχείο', 'type αρχείο'], ['Τρέχω πρόγραμμα', './scan.sh', 'scan.bat'], ['Συνδέω το δίκτυο σαν φάκελο', 'mount net', 'net use net'],
+  ['Αντιγράφω', 'cp από πού', 'copy από πού'], ['Μετακινώ', 'mv από πού', 'move από πού'], ['Σβήνω', 'rm αρχείο', 'del αρχείο'], ['Όλα τα αρχεία μαζί', 'data/*', 'data\\*'],
+  ['Ψάχνω λέξη μέσα σε αρχείο', 'grep λέξη αρχείο', 'findstr λέξη αρχείο'], ['Αλλάζω αρχείο', 'nano αρχείο', 'notepad αρχείο'],
+  ['Προσθέτω γραμμή στο τέλος', 'echo κείμενο >> αρχείο', 'echo κείμενο >> αρχείο'], ['Γράφω αρχείο από την αρχή (σβήνει ό,τι είχε!)', 'echo κείμενο > αρχείο', 'echo κείμενο > αρχείο'],
+  ['Μπαίνω σε άλλη συσκευή του δικτύου', 'ssh χρήστης@συσκευή', 'ssh χρήστης@συσκευή'], ['Ο οδηγός μιας εντολής', 'man grep · grep --help', 'help findstr · findstr /?'],
+  ['Καθαρίζω την οθόνη', 'clear', 'cls'], ['Συμπληρώνω ονόματα · προηγούμενες εντολές', 'Tab · ↑', 'Tab · ↑']];
+function exportPdf() {  // φύλλο με τις εντολές για εκτύπωση· στο παράθυρο εκτύπωσης: «Αποθήκευση ως PDF»
+  const me = S && S.os === 'win' ? 2 : 1, sh = $('printSheet');
+  sh.innerHTML = '<h1>ΙΧΝΟΣ · Οι εντολές που έμαθα</h1><p>' + esc(S ? S.name : '') + ' · Κεφάλαιο 1 · ' + new Date().toLocaleDateString('el-GR') + '</p>' +
+    '<table><tr><th>Τι κάνω</th><th>' + (me === 2 ? 'Windows' : 'Linux / Mac') + '</th><th>' + (me === 2 ? 'Linux / Mac' : 'Windows') + '</th></tr>' +
+    CMD_ROWS.map(r => '<tr><td>' + r[0] + '</td><td class="me">' + esc(r[me]) + '</td><td>' + esc(r[3 - me]) + '</td></tr>').join('') + '</table>' +
+    '<p class="tip">Μυστικό του Bit: οι κωδικοί δεν φυλάγονται σε αρχεία· διάλεξε κωδικό που θυμάσαι αλλά δεν μαντεύεται. Και σε ανοιχτό WiFi, προσοχή!</p>';
+  ev('pdf', 'εξαγωγή εντολών'); window.print();
+}
 function endChapter() {
   screen = 'end'; SCENE = 3; $('hud').classList.add('hidden'); $('fade').style.opacity = 0; fadeBusy = false;
   const stars = [1, F.duelClean, !F.logMistake];
-  const rows = [['Δείχνω τα αρχεία', 'ls', 'dir'], ['Μπαίνω σε φάκελο · γυρίζω πίσω', 'cd φάκελος · cd ..', 'cd φάκελος · cd ..'], ['Διαβάζω αρχείο', 'cat αρχείο', 'type αρχείο'],
-    ['Τρέχω πρόγραμμα', './scan.sh', 'scan.bat'], ['Συνδέω το δίκτυο σαν φάκελο', 'mount net', 'net use net'], ['Αντιγράφω', 'cp από πού', 'copy από πού'], ['Μετακινώ', 'mv από πού', 'move από πού'], ['Σβήνω', 'rm αρχείο', 'del αρχείο'],
-    ['Ψάχνω λέξη μέσα σε αρχείο', 'grep λέξη αρχείο', 'findstr λέξη αρχείο'], ['Αλλάζω αρχείο', 'nano αρχείο', 'notepad αρχείο'], ['Προσθέτω γραμμή στο τέλος', 'echo κείμενο >> αρχείο', 'echo κείμενο >> αρχείο'], ['Όλα τα αρχεία μαζί', 'data/*', 'data\\*']];
+  const rows = CMD_ROWS;
   const me = S.os === 'win' ? 2 : 1;
   $('endPanel').innerHTML = '<h1>Τέλος κεφαλαίου 1</h1><div class="sub">Η Δανάη ζει! Την πήγαν στο λιμάνι, στην αποθήκη 7.<br>Όμως η Evil Corp ξέρει πού μένεις…</div>' +
     '<div class="stars">' + stars.map(s => s ? '★' : '<i>★</i>').join('') + '</div>' +
@@ -2366,7 +2386,8 @@ function endChapter() {
     '<div class="sub">Στοιχεία που βρήκες: ' + found().length + ' από ' + Object.keys(CLUES).length + (found().length < Object.keys(CLUES).length ? ' · τα υπόλοιπα κρύβονται στα δωμάτια (Enter σε ό,τι βλέπεις)' : ' · όλα!') + '</div>' +
     '<table class="cmds"><tr><th>Τι κάνω</th><th>' + (me === 2 ? 'Windows' : 'Linux / Mac') + '</th><th>' + (me === 2 ? 'Linux / Mac' : 'Windows') + '</th></tr>' +
     rows.map(r => '<tr><td>' + r[0] + '</td><td class="me">' + esc(r[me]) + '</td><td class="alt">' + esc(r[3 - me]) + '</td></tr>').join('') + '</table>' +
-    '<div class="sub">Κεφάλαιο 2: Το λιμάνι · σύντομα</div><div class="mhelp">Enter: αρχική οθόνη</div>';
+    '<button class="btn" id="pdfBtn" onclick="exportPdf()"><b>P</b> Εξαγωγή εντολών σε PDF</button>' +
+    '<div class="sub">Κεφάλαιο 2: Το λιμάνι · σύντομα</div><div class="mhelp">P: εξαγωγή εντολών σε PDF · Enter: αρχική οθόνη</div>';
   $('end').classList.remove('hidden'); SFX.ok();
   if (!NOSAVE) try { localStorage.removeItem(SAVE); } catch (e) {}  // δοκιμαστικό παιχνίδι: δεν σβήνει την αποθήκευση του παίκτη
 }
@@ -2384,7 +2405,7 @@ addEventListener('keydown', e => {
   }
   if (ED) return edKey(e);
   if (termOpen) return termKey(e);
-  if (screen === 'end') { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); title(); } return; }
+  if (screen === 'end') { if (e.code === 'KeyP') { e.preventDefault(); exportPdf(); } else if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); title(); } return; }
   if (screen !== 'game') return;
   const d = KEYDIR[e.key] || KEYDIR[e.code];
   if (d) { e.preventDefault(); held[d] = true; lastDir = d; if (mv) queued = d; else tryMove(d, !e.repeat); return; }
@@ -2556,7 +2577,8 @@ const game = window.game = (function () {
     ['στην υποδοχή', async () => { fire('Escape'); await dialog(); await goto(19, 10); await idle(); await dialog(); }, () => S.room === 'D'],
     ['κάμερες: στοιχείο', async () => { await goto(13, 4); await walk('U'); fire('Enter'); await dialog(); }, () => F.c_cams],
     ['ο φύλακας «κουνιέται», έξοδος, σκηνές, όλα τα στοιχεία', async () => { await goto(8, 11); await idle(); await dialog(); },
-      () => F.brush && screen === 'end' && found().length === Object.keys(CLUES).length],
+      () => F.brush && screen === 'end' && found().length === Object.keys(CLUES).length && ['mount net', 'ssh', 'echo κείμενο &gt; αρχείο', 'grep'].every(t => $('endPanel').innerHTML.includes(t))
+        && (() => { const pr = window.print; let n = 0; window.print = () => n++; fire('p'); window.print = pr; return n === 1 && $('printSheet').querySelectorAll('tr').length === CMD_ROWS.length + 1; })()],
   ];
   const names = () => WALK.map((w, i) => i + ' ' + w[0]).join('\n');
   const fmt = e => '      ' + String(e[0]).padStart(7) + 'ms  ' + e[1].padEnd(5) + ' ' + e[2].replace(/\n/g, ' ⏎ ');
