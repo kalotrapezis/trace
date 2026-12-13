@@ -251,7 +251,7 @@ const BOT_IMG = mk(BOT_ROWS, BOT_PAL), BOT_IMG_OFF = mk(BOT_ROWS, BOT_OFF), BIT_
 // Z κρυφό χρηματοκιβώτιο στον τοίχο (ανοίγει όταν η σπαθίφυλλο W σταθεί στο φως * του παραθύρου N)  q κλειδωμένη πόρτα «ΙΔΙΩΤΙΚΟ» (για αργότερα)  J ηλεκτρονική πόρτα (θέλει ρεύμα και κωδικό)  Π πίνακας ρεύματος  ΚΛ κάκτος, κρίνο  V αεραγωγός ψηλά στον τοίχο (κιβώτιο από κάτω → σκαρφαλώνεις)
 // k κάρτα  T server  t τερματικό  w φυτό  g γυαλιά-σπασμένα  x ρομπότ  P αρχή
 const ROOMS = {
-  A: { name: 'Το καμένο εργαστήριο', solved: 'ventA', marks: { plant: ['18,4', '18,5', '18,6'], sofa: ['12,10', '13,10', '14,10'], case: ['17,10', '18,10'] }, floor: ['#c9d1db', '#c1c9d4', '#aab4c1'], wall: ['#2b313c', '#5a6577', '#454f5f'], map: [
+  A: { name: 'Το καμένο εργαστήριο', solved: 'ventA', sparks: [[3, 0], [8, 11], [19, 8]], marks: { plant: ['18,4', '18,5', '18,6'], sofa: ['12,10', '13,10', '14,10'], case: ['17,10', '18,10'] }, floor: ['#c9d1db', '#c1c9d4', '#aab4c1'], wall: ['#2b313c', '#5a6577', '#454f5f'], map: [
     '############q#Π#Z###',
     '#r,.......#......UU#',
     '#,....r...#..DDD...#',
@@ -263,8 +263,8 @@ const ROOMS = {
     '#....,....#.....Χ..#',
     '#.r.......#........#',
     'ΞP....,..r#.MMM..MM#',
-    '#####d##############'] },
-  B: { name: 'Διάδρομος ασφαλείας', solved: 'keycard', ofis: 2, floor: ['#cfd6c4', '#c7cfbb', '#aeb8a2'], wall: ['#2e3a2f', '#5d6e57', '#4a5945'], map: [
+    '#####dβ#############'] },
+  B: { name: 'Διάδρομος ασφαλείας', solved: 'keycard', sparks: [[14, 0], [19, 9]], ofis: 2, floor: ['#cfd6c4', '#c7cfbb', '#aeb8a2'], wall: ['#2e3a2f', '#5d6e57', '#4a5945'], map: [
     '####################',
     '#LLL[][][]D#.......#',
     '#..........#.......#',
@@ -274,7 +274,7 @@ const ROOMS = {
     '#...BB.............d',
     '#..............TT..#',
     '#..r...........TT..#',
-    '#......g...........#',
+    'β......g...........#',
     'd..................#',
     '####################'] },
   C: { name: 'Αίθουσα server', floor: ['#3a4352', '#353e4c', '#2b323e'], wall: ['#151a22', '#2c3646', '#222a37'], map: [
@@ -305,8 +305,8 @@ const ROOMS = {
     '########dd##########'] },
 };
 const LINKS = {
-  A: { '5,11': { to: 'B', x: 1, y: 10, dir: 'right', flag: 'power', lift: 1 } },
-  B: { '0,10': { to: 'A', x: 5, y: 10, dir: 'up', lift: 1 }, '19,6': { to: 'C', x: 1, y: 6, dir: 'right', flag: 'doorB' } },
+  A: { '5,11': { to: 'B', x: 1, y: 10, dir: 'right', flag: 'liftA', lift: 1, here: '1', floor: 'Ι' } },
+  B: { '0,10': { to: 'A', x: 5, y: 10, dir: 'up', flag: 'liftB', lift: 1, here: 'Ι', floor: '1' }, '19,6': { to: 'C', x: 1, y: 6, dir: 'right', flag: 'doorB' } },
   C: { '0,6': { to: 'B', x: 18, y: 6, dir: 'left' }, '19,10': { to: 'D', x: 1, y: 1, dir: 'right', flag: 'fake' } },
   D: { '0,1': { to: 'C', x: 18, y: 10, dir: 'left' }, '8,11': { to: 'END' }, '9,11': { to: 'END' } },
 };
@@ -447,7 +447,7 @@ function renderMenu() {
     const d = document.createElement('div');
     d.className = 'opt' + (i === MENU.sel ? ' sel' : '') + (it.off ? ' off' : '');
     if (it.pic) d.appendChild(it.pic);
-    const sp = document.createElement('span'); sp.textContent = (i + 1) + '. ' + it.label(); d.appendChild(sp);
+    const sp = document.createElement('span'); sp.textContent = (MENU.nonum ? '' : (i + 1) + '. ') + it.label(); d.appendChild(sp);
     d.onclick = () => { if (it.off) return; MENU.sel = i; renderMenu(); it.act && it.act(); };
     box.appendChild(d);
   });
@@ -465,6 +465,7 @@ function menuKey(e) {
   else if (e.key === 'ArrowUp' || (MENU.row && e.key === 'ArrowLeft')) step(-1);
   else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && it.lr) { it.lr(); renderMenu(); }
   else if (e.key === 'Enter' || e.key === ' ') { if (!it.off && it.act) it.act(); }
+  else if (MENU.keys && MENU.keys[e.code] != null) { MENU.sel = MENU.keys[e.code]; renderMenu(); MENU.items[MENU.sel].act(); }
   else if (/^[1-9]$/.test(e.key) && MENU.items[+e.key - 1] && !MENU.items[+e.key - 1].off) { MENU.sel = +e.key - 1; renderMenu(); MENU.items[MENU.sel].act && MENU.items[MENU.sel].act(); }
   else if ((e.key === 'Escape' || (MENU.desc && e.code === 'KeyI')) && MENU.back) MENU.back();
   else return;
@@ -1171,10 +1172,10 @@ const STEPS = [
     hints: () => ['Το open-door είναι στον φάκελο tools.', C('Πήγαινε στο tools με cd και τρέξε το πρόγραμμα με ./ μπροστά.', 'Πήγαινε στο tools με cd και τρέξε το πρόγραμμα με το όνομά του.'), C('cd ~/tools   και μετά   ./open-door.sh', 'cd \\tools   και μετά   open-door.bat')],
     done: STEPS_OPEN },
   { goal: 'Πάρε το ασανσέρ για τον διάδρομο, κάτω.', start() {
-      bitSay('Η σκάλα έκλεισε, αλλά τώρα που έχουμε ρεύμα, δουλεύει το ασανσέρ: στον κάτω τοίχο της εισόδου.');
+      bitSay('Η σκάλα έκλεισε, αλλά τώρα που έχουμε ρεύμα, δουλεύει το ασανσέρ: στον κάτω τοίχο της εισόδου. Κάλεσέ το με το κουμπί δίπλα του.');
       bitSay('Τα γυαλιά τα ανοίγεις ξανά όποτε θες με το G.'); },
     coach: () => termOpen ? 'Κλείσε τα γυαλιά (Esc) και πάμε στο ασανσέρ.' : '',
-    hints: () => ['Το ασανσέρ είναι στον κάτω τοίχο της εισόδου.', 'Κλείσε τα γυαλιά με Esc, βγες από το γραφείο και περπάτα με τα βελάκια.', 'Βγες από την πόρτα που άνοιξε, πήγαινε κάτω αριστερά και μπες στο ασανσέρ του κάτω τοίχου.'],
+    hints: () => ['Το ασανσέρ είναι στον κάτω τοίχο της εισόδου. Το κουμπί του είναι ακριβώς δεξιά.', 'Στάσου μπροστά στο κουμπί, πάτα ↓ και Enter. Μόλις ανοίξουν οι πόρτες, μπες μέσα.', 'Μέσα, πήγαινε μόνο έναν όροφο κάτω: πάτα Ι (ισόγειο).'],
     done: () => S.room === 'B' },
   { goal: 'Μπες με τα γυαλιά στον φάκελο της πόρτας.', start() {
       bitSay('Βλέπεις την πόρτα δεξιά; Είναι ηλεκτρονική και κλειδωμένη. Το scan βρήκε και αυτήν.'); },
@@ -1533,7 +1534,7 @@ function arrived() {
     bitSay('Όχι, είναι σβηστός. Δεν βλέπω κανένα σήμα. Ιδέα σου θα ήταν. Πάμε!');
   }
   const L = LINKS[S.room][S.px + ',' + S.py];
-  if (L) go(L);
+  if (L) L.lift ? enterLift(L) : go(L);
 }
 const OBJ = {
   w: { lift: 'Σηκώνεις τη γλάστρα. Το σπαθίφυλλο της θείας, με τα μεγάλα πλατιά φύλλα, λίγο μαραμένο…', look: 'Το σπαθίφυλλο της θείας. «Θέλει πάντα το φως του παραθύρου».', fit: 'Η γλάστρα κάθεται ακριβώς σε ένα καθαρό σημάδι.' },
@@ -1575,7 +1576,7 @@ function checkPlates() {
   }
 }
 function go(L) {
-  if (L.lift) { beep(880, .1, 'sine'); later(420, () => beep(660, .25, 'sine')); }  // ντιν… ντον
+  if (L.lift) later(300, () => { beep(880, .1, 'sine'); later(420, () => beep(660, .25, 'sine')); });  // ντιν… ντον: φτάσαμε
   fadeBusy = true; queued = null; GRAB = null; $('fade').style.opacity = 1;
   later(260, () => {
     if (L.to === 'END') { ev('end', 'τέλος κεφαλαίου'); outro(); return; }
@@ -1625,10 +1626,12 @@ function interact() {
     bitSay('Κάποιος ήθελε το κτίριο άδειο εκείνο το βράδυ.', () => clue('guard')));
   if (c === 'V' && S.px > x) return say('hero', 'Από αυτή την πλευρά δεν έχω τίποτα να πατήσω. Δεν φτάνω τον αεραγωγό.');
   if (c === 'Π') return powerPanel();
+  if (c === 'β') return liftCall();
   if (c === 'q') return F.bit ? bitSay('«ΙΔΙΩΤΙΚΟ ΕΡΓΑΣΤΗΡΙΟ». Ο κωδικός της δεν είναι γραμμένος σε κανένα αρχείο… Μόνο η Δανάη τον ξέρει. Θα γυρίσουμε εδώ μαζί της.', () => clue('private'))
     : say('hero', 'Μια πόρτα με ταμπέλα «ΙΔΙΩΤΙΚΟ ΕΡΓΑΣΤΗΡΙΟ». Κλειδωμένη, χωρίς καν πληκτρολόγιο.');
   const L = c === 'd' && LINKS[S.room][x + ',' + y];
-  if (L && L.flag && !F[L.flag]) return bitSay({ power: 'Το ασανσέρ. Χωρίς ρεύμα δεν λειτουργεί.', doorB: 'Κλειδωμένη. Άνοιξε τα γυαλιά (G) και ψάξε στον φάκελο net.', fake: 'Η έξοδος κλειδώνει από τον server.' }[L.flag]);
+  if (L && L.lift && !F[L.flag]) return say('hero', F.power ? 'Το ασανσέρ. Πρέπει να το καλέσω με το κουμπί δίπλα του.' : 'Το ασανσέρ. Χωρίς ρεύμα δεν λειτουργεί.');
+  if (L && L.flag && !F[L.flag]) return bitSay({ doorB: 'Κλειδωμένη. Άνοιξε τα γυαλιά (G) και ψάξε στον φάκελο net.', fake: 'Η έξοδος κλειδώνει από τον server.' }[L.flag]);
   if (S.room === 'D') {
     if (c === 'm') return (say('hero', 'Η οθόνη των καμερών. Όλα εδώ μέσα κάηκαν… αλλά οι κάμερες είναι καινούργιες και γράφουν! Σε μία από αυτές φαίνομαι εγώ.'),
       bitSay('Δεν είναι στο δίκτυο του κτιρίου, γι\' αυτό δεν τις βρήκε το scan. Κάποιος τις έβαλε μετά τη φωτιά… και τις βλέπει από αλλού.', () => clue('cams')));
@@ -1671,6 +1674,10 @@ function drawTile(c, x, y, now) {
     for (let i = 0; i < 4; i++) R('#2b313c', X + 4 + i * 2, Y + 5, 1, 3);
     R('#1a1e26', X + 7, Y + 9, 2, 4); R(F.power ? '#d4a017' : '#c0392b', X + 6, F.power ? Y + 9 : Y + 11, 4, 2);
     R(F.power ? '#2ecc71' : ((now / 500) | 0) % 2 ? '#552' : '#221', X + 12, Y + 4, 1, 1); return;
+  }
+  if (c === 'β') {  // το κουμπί του ασανσέρ
+    drawTile('#', x, y, now); const here = F[S.room === 'A' ? 'liftA' : 'liftB'];
+    R('#2b313c', X + 5, Y + 3, 6, 10); R(F.power ? (here ? '#2ecc71' : '#ffd23f') : '#333', X + 7, Y + 5, 2, 2); R(F.power ? '#ffd23f' : '#333', X + 7, Y + 9, 2, 2); return;
   }
   if (c === 'Ξ') {  // η σκάλα: ανοιχτή μόνο στην εισαγωγή, μετά γεμάτη μπάζα
     R(ROOMS[S.room].wall[0], X, Y, 16, 16); R('#07080b', X + 2, Y + 1, 12, 15);
@@ -1716,9 +1723,11 @@ function drawTile(c, x, y, now) {
     case '[': case ']': { const l = c === '['; R('#0004', X, Y + 13, 16, 3); R('#4a5a52', X, Y, 16, 15); R('#647a6e', l ? X + 1 : X, Y + 1, 15, 13); R('#3a4740', l ? X + 15 : X, Y + 1, 1, 13);
       for (let i = 0; i < 3; i++) R('#3a4740', X + 4, Y + 3 + i * 2, 8, 1); R('#d4a017', l ? X + 12 : X + 2, Y + 8, 2, 3); R('#222a26', l ? X : X + 15, Y, 1, 15); break; }  // σκούρο πλαίσιο έξω: φαίνεται ότι τα δύο φύλλα είναι ένα ντουλάπι
     case 'd': { const L = LINKS[S.room][x + ',' + y], open = !L.flag || F[L.flag];
-      if (L.lift) { const on = !L.flag || F[L.flag];  // ασανσέρ: δύο μεταλλικά φύλλα και ένδειξη
-        R('#5a6270', X, Y, 16, 16); R('#a7b0bb', X + 1, Y + 2, 7, 14); R('#a7b0bb', X + 8, Y + 2, 7, 14); R('#6b7380', X + 7, Y + 2, 2, 14); R('#cfd6df', X + 2, Y + 3, 1, 12);
-        R('#111', X + 5, Y, 6, 2); R(on ? '#2ecc71' : '#3a2222', X + 7, Y, 2, 2); break; }
+      if (L.lift) {  // ασανσέρ: δύο μεταλλικά φύλλα· όταν έρθει, ανοίγουν
+        R('#5a6270', X, Y, 16, 16);
+        if (open) { R('#3a3626', X + 3, Y + 2, 10, 14); R('#fffbe0', X + 5, Y + 2, 6, 1); R('#a7b0bb', X + 1, Y + 2, 2, 14); R('#a7b0bb', X + 13, Y + 2, 2, 14); }
+        else { R('#a7b0bb', X + 1, Y + 2, 7, 14); R('#a7b0bb', X + 8, Y + 2, 7, 14); R('#6b7380', X + 7, Y + 2, 2, 14); R('#cfd6df', X + 2, Y + 3, 1, 12); }
+        R('#111', X + 5, Y, 6, 2); R(open ? '#2ecc71' : F.power ? '#ffd23f' : '#3a2222', X + 7, Y, 2, 2); break; }
       if (S.room === 'D') { R('#6e604a', X, Y, 16, 16); R('#bfe6fa', X + 1, Y + 1, 14, 15); R('#e8f7ff', X + 3, Y + 2, 2, 11); R('#6e604a', x === 8 ? X + 15 : X, Y, 1, 16); break; }  // γυάλινη πόρτα, φως της μέρας
       if (open) { R('#0d1117', X + 1, Y + 1, 14, 14); R('#2ecc71', X + 7, Y + 1, 2, 1); }
       else { R('#5b2a2a', X + 1, Y + 1, 14, 14); R('#7b3b3b', X + 3, Y + 3, 10, 10); R(((now / 400) | 0) % 2 ? '#ff4d4d' : '#992222', X + 7, Y + 7, 2, 2); } break; }
@@ -1804,12 +1813,70 @@ function drawRoom(now) {
   R('#0005', X + 3, Y + 14, 10, 2);
   ctx.drawImage(heroSpr(S.hero, S.dir, mv ? ((now / 110) | 0) % 2 : 0, !!F.glasses), X, Y - 3);
   if (F.bit) ctx.drawImage(BIT_IMG, 2, 2, 12, 12, X + 11, Y - 9 + Math.round(Math.sin(now / 260) * 1.5), 6, 6);
+  if (F.power) (ROOMS[S.room].sparks || []).forEach(([sx, sy], i) => {  // καμένα καλώδια: σπίθες
+    const X = sx * TS + 8, Y = sy === 0 ? TS - 1 : sy === MH - 1 ? sy * TS + 1 : sy * TS + 8, t = now + i * 977, ph = t % 2600;
+    R('#1a1a1a', X, sy === MH - 1 ? Y - 5 : Y, 1, 5);
+    if (ph < 260) {
+      for (let k = 0; k < 6; k++) { const h = hash(k, (now / 40) | 0); R(k % 2 ? '#fff6a0' : '#ffd23f', X - 4 + h % 9, Y + 2 + (h >> 5) % 7 - 3, 1, 1); }
+      const b = Math.floor(t / 2600), key = S.room + i;
+      if (sparkB[key] !== b && Math.abs(S.px * TS - X) < 80 && Math.abs(S.py * TS - Y) < 80) { sparkB[key] = b; beep(1800, .03, 'square', .015); }
+    }
+  });
+  if ((S.room === 'A' || S.room === 'B') && F.power && screen === 'game' && ((now % 6100) < 140 || (now % 9700) < 90)) { ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, cv.width, cv.height); }  // τα φώτα αναβοσβήνουν
   if (S.room === 'A' && (!F.power || (now < flick && Math.random() < .5))) {  // η είσοδος χωρίς ρεύμα: μόνο ο φακός του κινητού
     const g = ctx.createRadialGradient(X + 8, Y + 6, 12, X + 8, Y + 6, 60); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.9)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, 10 * TS, cv.height);
   }
 }
-let flick = 0;  // ως πότε τρεμοπαίζουν τα φώτα μόλις έρθει το ρεύμα
+let flick = 0;  // ως πότε τρεμοπαίζουν τα φώτα (όταν έρχεται το ρεύμα, στο ασανσέρ)
+const sparkB = {};  // σε ποια σπίθα ακούστηκε ήδη το τσακ
+function liftCall() {  // το κουμπί δίπλα στην πόρτα του ασανσέρ
+  const fl = S.room === 'A' ? 'liftA' : 'liftB';
+  if (!F.power) return say('hero', 'Το κουμπί του ασανσέρ. Δεν ανάβει: δεν έχει ρεύμα.');
+  if (F[fl]) return say('hero', 'Το ασανσέρ είναι εδώ, με ανοιχτές πόρτες.');
+  F[fl] = 1; beep(300, .6, 'sawtooth', .02, 60); later(900, () => { beep(880, .1, 'sine'); later(420, () => beep(660, .25, 'sine')); });
+  say('hero', 'Πατάω το κουμπί… Κάτι τρίζει και βουίζει μέσα στον τοίχο. Ντιν! Οι πόρτες του ασανσέρ ανοίγουν.'); save();
+}
+let LIFT = null;  // μέσα στο ασανσέρ: { L: η σύνδεση, pick: ο όροφος που πατήθηκε }
+const FLOORS = ['Υ', 'Ι', '1', '2', '3', '4'];
+function enterLift(L) {
+  LIFT = { L, pick: null }; screen = 'lift'; SCENE = 'lift'; queued = null; GRAB = null; ev('room', 'ασανσέρ');
+  if (F.liftTalk) return liftMenu();
+  F.liftTalk = 1;
+  bitSay('Ασανσέρ σε καμένο κτίριο… Σε φωτιά, ή μετά από φωτιά, δεν μπαίνουμε ΠΟΤΕ σε ασανσέρ: μπορεί να κολλήσει ή να πέσει.');
+  say('hero', 'Η σκάλα όμως έκλεισε. Δεν έχω άλλη επιλογή…');
+  bitSay('Τότε μόνο έναν όροφο, όσο χρειάζεται για να περάσουμε τα μπάζα της σκάλας. Και γρήγορα!', liftMenu);
+}
+function liftMenu() {
+  const L = LIFT.L;
+  showMenu({ row: true, nonum: true, title: 'Ασανσέρ', sub: 'Είσαι ' + (L.here === 'Ι' ? 'στο ισόγειο' : 'στον ' + L.here + 'ο όροφο') + ' · Ι: ισόγειο · Υ: υπόγειο',
+    help: '← → κουμπί · Enter · ή πάτα Υ, Ι, 1–4 · Esc: βγαίνεις', keys: { KeyY: 0, KeyI: 1, Digit0: 1, Digit1: 2, Digit2: 3, Digit3: 4, Digit4: 5 },
+    back: liftOut, items: FLOORS.map(f => ({ label: () => f, act: () => liftPress(f) })) });
+  MENU.sel = FLOORS.indexOf(L.here); renderMenu();
+}
+function liftOut() { closeMenu(); LIFT = null; screen = 'game'; const [dx, dy] = DIRS[S.dir]; S.px -= dx; S.py -= dy; }
+function liftPress(f) {
+  const L = LIFT.L; closeMenu();
+  if (f === L.here) return say('hero', 'Εδώ είμαστε ήδη.', liftMenu);
+  if (f !== L.floor) { F.liftWarn = 1; beep(200, .2, 'triangle', .05); return bitSay('Όχι εκεί! Το ασανσέρ πέρασε φωτιά: φοβάμαι μην καταρρεύσει. Πάμε μόνο έναν όροφο, όσο χρειάζεται για να περάσουμε τα μπάζα της σκάλας' + (L.floor === 'Ι' ? ': στο ισόγειο (Ι).' : ': πίσω στο εργαστήριο (1).'), liftMenu); }
+  LIFT.pick = f; flick = performance.now() + 2600; shakeUntil = performance.now() + 1600; beep(90, 1.4, 'sawtooth', .04, L.floor === 'Ι' ? -30 : 30);
+  say('nar', 'Οι πόρτες κλείνουν. Το ασανσέρ τρίζει, τα φώτα τρεμοπαίζουν… και ' + (L.floor === 'Ι' ? 'κατεβαίνει' : 'ανεβαίνει') + ' αργά, αργά.', () => { LIFT = null; screen = 'game'; go(L); });
+}
+function drawLift(now) {  // μέσα στο ασανσέρ: ο ήρωας και τα 6 κουμπιά
+  const W = cv.width, H = cv.height, dim = now < flick && Math.random() < .4;
+  R('#14161b', 0, 0, W, H); R('#5a6270', 80, 8, 160, 176); R('#8a94a3', 86, 14, 148, 164);
+  for (let i = 1; i < 4; i++) R('#7a8493', 86 + 37 * i, 14, 1, 140);
+  R('#3a3f48', 86, 150, 148, 28); R('#2a1d14', 100, 30, 18, 9); R('#3d2a14', 104, 33, 9, 3); R('#2a1d14', 168, 128, 12, 14);  // πάτωμα, καψίματα
+  R(dim ? '#555' : '#fffbe0', 130, 14, 60, 3);
+  R('#2b313c', 196, 46, 26, 70); R('#11151c', 198, 48, 22, 11); ctx.fillStyle = '#ff4d4d'; ctx.font = 'bold 8px monospace'; ctx.fillText(LIFT ? (LIFT.pick || LIFT.L.here) : '', 206, 57);
+  const sel = MENU && MENU.items[MENU.sel] && MENU.items[MENU.sel].label();
+  FLOORS.forEach((f, i) => {
+    const bx = 200 + (i % 2) * 11, by = 64 + ((5 - i) >> 1) * 16, lit = LIFT && (f === LIFT.pick || f === sel);
+    R(lit ? '#ffd23f' : '#9aa3ae', bx, by, 8, 9); ctx.fillStyle = '#1a1c2c'; ctx.font = 'bold 7px monospace'; ctx.fillText(f, bx + 2, by + 7);
+  });
+  ctx.drawImage(heroSpr(S.hero, 'down', 0, !!F.glasses), 136, 104, 48, 48);
+  if (dim) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 0, W, H); }
+}
 function powerPanel() {
   if (F.power) return say('hero', 'Ο πίνακας ρεύματος. Ο γενικός διακόπτης είναι πάνω: έχουμε ρεύμα.');
   say('hero', 'Ο πίνακας ρεύματος! Ο γενικός διακόπτης έχει πέσει, από τη φωτιά μάλλον. Τον σηκώνω…', () => { F.power = 1; flick = performance.now() + 900; beep(120, .12, 'square', .08); later(150, () => beep(55, .9, 'sawtooth', .03)); save(); });
@@ -1836,6 +1903,7 @@ function drawWalk(sc, now) {  // σκηνή σε τρίτο πρόσωπο: ο �
 }
 function drawScene(n, now) {
   if (n && n.room) return drawWalk(n, now);
+  if (n === 'lift') return drawLift(now);
   const night = n === 1 || n === 2 || n === 'title';
   R(night ? '#0b1026' : '#7ec8f0', 0, 0, cv.width, 70); R(night ? '#141a3a' : '#bfe6fa', 0, 70, cv.width, 60);
   if (night) for (let i = 0; i < 40; i++) R((now / 600 + i) % 7 < 1 ? '#fff' : '#8899cc', hash(i, 1) % 320, hash(i, 2) % 100, 1, 1);
@@ -2177,7 +2245,8 @@ const game = window.game = (function () {
     ['open-door: η πόρτα ανοίγει', async () => { await type(T('cd ~/tools', 'cd \\tools')); await type(T('./open-door.sh', 'open-door.bat')); }, () => F.doorA && passable(10, 4)],
     ['πόρτα «ΙΔΙΩΤΙΚΟ»: στοιχείο', async () => { fire('Escape'); await dialog(); await goto(12, 1); await walk('U'); fire('Enter'); await dialog(); }, () => F.c_private && F.c_safe && F.c_truck && F.c_letter],
     ['ντουλάπι: σηκώνεται, ανοίγει με E, ημερολόγιο', async () => { await goto(17, 2); await walk('U'); fire('Enter'); await dialog(); fire('e'); await dialog(); }, () => F.c_tests && F.c_project && S.inv.includes('testlog')],
-    ['στον διάδρομο', async () => { await goto(5, 11); await idle(); }, () => S.room === 'B'],
+    ['ασανσέρ στον διάδρομο: κουμπί, λάθος όροφος, ισόγειο', async () => { await goto(6, 10); await walk('D'); fire('Enter'); await dialog(); await goto(5, 11); await idle(); await dialog();
+      const pick = f => MENU.items.find(i => i.label() === f).act(); pick('3'); await dialog(); pick('Ι'); await dialog(); await idle(); }, () => S.room === 'B' && F.liftA && F.liftWarn && !LIFT && screen === 'game'],
     ['cd στην πόρτα', async () => { await dialog(); fire('g'); await type(T('cd net/door-b', 'cd net\\door-b')); }, () => F.cdDoor],
     ['lock.cfg', async () => { await type(T('ls', 'dir')); await type(T('cat lock.cfg', 'type lock.cfg')); }, () => F.lock],
     ['τραβάς το κάτω κιβώτιο, σπρώχνεις της πόρτας μέσα', async () => { fire('Escape'); await dialog(); await goto(4, 7); await walk('U'); fire('Enter'); await dialog(); await walk('D'); fire('Enter'); await goto(4, 6); await walk('UUU'); }, () => S.px === 4 && S.py === 3],
