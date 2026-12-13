@@ -623,7 +623,7 @@ function termKey(e) {
   if (k === 'Enter') {
     e.preventDefault();
     if (D && D.over) { startDuel(true); return; }
-    if (D && D.wait) { D.wait = false; D.running = true; print('>>> ΑΡΧΗ! <<<', 'big'); SFX.alarm(); if (!line.trim()) return; }
+    if (D && D.wait && !/^\s*ssh\b/i.test(line)) { D.wait = false; D.running = true; print('>>> ΑΡΧΗ! <<<', 'big'); SFX.alarm(); if (!line.trim()) return; }
     const l = line; line = ''; exec(l); renderIn(); return;
   }
   if (k === 'Escape') { e.preventDefault(); closeTerm(); return; }
@@ -653,7 +653,7 @@ function tokenize(s) {
 }
 const ALIAS = { ls: 'ls', dir: 'ls', cd: 'cd', chdir: 'cd', pwd: 'pwd', cat: 'cat', type: 'cat', more: 'cat', cp: 'cp', copy: 'cp', mv: 'mv', move: 'mv',
   rm: 'rm', del: 'rm', erase: 'rm', mkdir: 'mkdir', md: 'mkdir', touch: 'touch', echo: 'echo', grep: 'grep', findstr: 'grep', nano: 'edit', notepad: 'edit',
-  edit: 'edit', clear: 'clear', cls: 'clear', help: 'help', man: 'help', bit: 'hint', hint: 'hint', exit: 'exit', bash: 'run', sh: 'run', start: 'run', whoami: 'whoami', ssh: 'ssh' };
+  edit: 'edit', clear: 'clear', cls: 'clear', help: 'help', man: 'help', bit: 'hint', hint: 'hint', exit: 'exit', bash: 'run', sh: 'run', start: 'run', whoami: 'whoami', ssh: 'ssh', shutdown: 'shutdown' };
 const WINC = ['dir', 'type', 'copy', 'move', 'del', 'erase', 'findstr', 'notepad', 'cls', 'md', 'chdir'];
 const NIXC = ['ls', 'cat', 'cp', 'mv', 'rm', 'grep', 'nano', 'clear', 'touch', 'pwd'];
 const OTHER = { ls: 'dir', dir: 'ls', cat: 'type', type: 'cat', cp: 'copy', copy: 'cp', mv: 'move', move: 'mv', rm: 'del', del: 'rm', erase: 'rm',
@@ -839,6 +839,10 @@ const CMD = {
   hint() { hint(); },
   exit() { closeTerm(); },
   whoami() { print(S.name + ' (GLS-07)'); },
+  shutdown() {
+    if (D && D.ssh) { print('shutdown: άρνηση πρόσβασης · χρειάζονται δικαιώματα διαχειριστή (root)', 'err'); SFX.err(); bitSay('Είπαμε: είμαστε απλοί χρήστες. Ρίξε το τείχος του και τρέξε το νανούρισμα.'); }
+    else print('shutdown: εδώ δεν υπάρχει κάτι που μπορείς να κλείσεις.', 'dim');
+  },
   ssh(a) {
     if (!need(a, 1, 'ssh χρήστης@συσκευή')) return;
     const m = /^([^@]+)@(.+)$/.exec(a[0]);
@@ -846,6 +850,7 @@ const CMD = {
     const host = m[2].toLowerCase();
     if (!F.account) { print('ssh: ' + host + ': σύνδεση αρνήθηκε (δεν έχεις λογαριασμό στο σύστημα του κτιρίου)', 'err'); SFX.err(); return; }
     if (!/^(fylakas|guard)(-?01)?$/.test(host) || S.room !== 'C' || !D) { print('ssh: ' + host + ': δεν βρέθηκε τέτοια συσκευή εδώ κοντά', 'err'); return; }
+    if (D.ssh) { print('Είσαι ήδη συνδεδεμέν{ος|η} στον ΦΥΛΑΚΑ-01.'.replace(/\{ος\|η\}/, S.hero === 'girl' ? 'η' : 'ος'), 'dim'); return; }
     sshLogin(m[1].toLowerCase());
   },
   run(a) { if (need(a, 1, 'bash όνομα.sh')) runFile(a[0]); },
@@ -1008,7 +1013,7 @@ function startDuel(retry) {
     '2) Αν πλησιάζει, σβήσε το αρχείο του: «' + C('rm bot/tracker.log', 'del bot\\tracker.log') + '»\n' +
     '3) Ρίξε την ασπίδα του: «' + C('rm bot/shield.sys', 'del bot\\shield.sys') + '»\n' +
     '4) Τρέξε το νανούρισμα: «' + C('./nani.sh', 'nani.bat') + '»' +
-    (F.account ? '\nΉ, πιο γρήγορα: μπες με SSH, «ssh ΤΟ-USERNAME-ΣΟΥ@fylakas», και δώσε τον κωδικό σου.' : ''));
+    (F.account ? '\nΉ, πριν πατήσεις Enter: μπες με SSH, «ssh ΤΟ-USERNAME-ΣΟΥ@fylakas», και δώσε τον κωδικό σου. Ως χρήστης, δεν θα σε ψάχνει.' : ''));
   print('Πάτα Enter για να ξεκινήσει η μονομαχία!', 'sys');
   renderIn();
 }
@@ -1038,7 +1043,7 @@ function duelTracker() {
   const was = D.node; D.node = Math.max(0, D.node - 2); D.prog = 0; D.regen = 11000;
   print('Το ίχνος γύρισε πίσω: ' + NODES[was] + ' → ' + NODES[D.node], 'ok'); SFX.ok();
 }
-function duelShield() { if (!D) return; print('ΑΣΠΙΔΑ ΦΥΛΑΚΑ: ΕΚΤΟΣ', 'ok'); SFX.ok(); bitSay('Η ασπίδα έπεσε! Τώρα το νανούρισμα: ' + C('./nani.sh', 'nani.bat')); }
+function duelShield() { if (!D) return; print(D.ssh ? 'ΤΕΙΧΟΣ ΠΡΟΣΤΑΣΙΑΣ ΦΥΛΑΚΑ: ΕΚΤΟΣ' : 'ΑΣΠΙΔΑ ΦΥΛΑΚΑ: ΕΚΤΟΣ', 'ok'); SFX.ok(); bitSay('Η ασπίδα έπεσε! Τώρα το νανούρισμα: ' + C('./nani.sh', 'nani.bat')); }
 function duelLose(msg) {
   D.running = false; D.over = msg; SFX.err();
   print(msg, 'big'); print('Πάτα Enter για να ξαναπροσπαθήσεις.', 'sys');
@@ -1059,7 +1064,8 @@ function duelUI() {
   }).join('') + (exposed ? ' επόμενη κλοπή <span class="sbar"><i style="width:' + (D.steal / stealMs() * 100) + '%"></i></span>' : '');
 }
 function duelHints() {
-  if (!D || D.wait || D.over) return ['Πάτα Enter.', 'Πάτα Enter για να ξεκινήσει.', 'Πάτα Enter.'];
+  if (!D || ((D.wait || D.over) && !D.ssh)) return ['Πάτα Enter.', 'Πάτα Enter για να ξεκινήσει.', 'Πάτα Enter.'];
+  if (D.ssh) return S.fs.d.bot.d['shield.sys'] ? ['Είμαστε απλοί χρήστες: με shutdown δεν κλείνει.', 'Ως χρήστες όμως ρίχνουμε το τείχος του, το shield.sys στον φάκελο bot.', C('rm bot/shield.sys', 'del bot\\shield.sys')] : ['Το τείχος έπεσε!', 'Τώρα το νανούρισμα.', C('./nani.sh', 'nani.bat')];
   if (F.account && !D.sshTries && !D.stolen.length && D.node < 2) return ['Έχουμε λογαριασμό στον central: μπες στον φύλακα με SSH.', 'Γράψε ssh, μετά το username σου, @ και το όνομα της συσκευής: fylakas.', 'ssh ΤΟ-USERNAME-ΣΟΥ@fylakas   και μετά τον κωδικό σου'];
   const exposed = DF.filter(n => inDir('data', n)), sh = S.fs.d.bot.d['shield.sys'], tk = S.fs.d.bot.d['tracker.log'];
   if (D.node >= 3 && tk) return ['Το ίχνος πλησιάζει!', 'Αν σβήσεις το tracker.log του φύλακα, το ίχνος γυρίζει πίσω.', C('rm bot/tracker.log', 'del bot\\tracker.log')];
@@ -1112,21 +1118,24 @@ function sshLogin(u) {  // ssh στον φύλακα με τον λογαρια�
   D.sshTries = D.sshTries || 0;
   ask(u + '@fylakas κωδικός: ', true, p => {
     if (!D) return;
-    if (u === S.user && p === S.pass) return sshWin();
+    if (u === S.user && p === S.pass) return sshIn();
     D.sshTries++; SFX.err(); print('Λάθος χρήστης ή κωδικός. (' + D.sshTries + ' από 3)', 'err');
     if (D.sshTries < 3) return sshLogin(u);
-    bitSay('Ξέχασες τα στοιχεία σου; Εγώ δεν κρατάω κωδικούς, για ασφάλεια… Θα πρέπει να «χακάρω» τον δικό μας λογαριασμό. Θα πάρει χρόνο, και ο φύλακας ψάχνει!');
+    if (!D.running) { D.wait = false; D.over = null; D.running = true; print('3 αποτυχημένες συνδέσεις: ο ΦΥΛΑΚΑΣ-01 σε πρόσεξε!', 'big'); SFX.alarm(); }
+    bitSay('Ξέχασες τα στοιχεία σου; Εγώ δεν κρατάω κωδικούς, για ασφάλεια… Θα πρέπει να «χακάρω» τον δικό μας λογαριασμό. Θα πάρει χρόνο, και ο φύλακας τώρα ψάχνει!');
     const list = [['Σπάω τον λογαριασμό μας στον central …', 'dim']];
     for (let i = 0; i < 14; i++) list.push([hexLine() + '  ✖', 'dim', i % 3 ? null : () => beep(160, .05, 'sawtooth', .02)]);
     list.push(['χρήστης: ' + S.user + ' · κωδικός: ' + S.pass, 'ok']);
-    printSeq(list, 700, () => { if (!D || !D.running) return; bitSay('Βρήκα: χρήστης «' + S.user + '», κωδικός «' + S.pass + '». Την άλλη φορά διάλεξε κάτι που θα θυμάσαι!'); sshWin(); });
+    printSeq(list, 700, () => { if (!D || !D.running) return; bitSay('Βρήκα: χρήστης «' + S.user + '», κωδικός «' + S.pass + '». Την άλλη φορά διάλεξε κάτι που θα θυμάσαι!'); sshIn(); });
   });
 }
-function sshWin() {
+function sshIn() {  // μέσα ως απλός χρήστης: δεν μας ψάχνει, δεν κλέβει· όμως shutdown δεν επιτρέπεται
   if (!D) return;
-  const stolen = D.stolen.slice(); D.running = false; F.sshWin = 1;
-  printSeq([['Συνδέθηκες στον ΦΥΛΑΚΑ-01 ως ' + S.user, 'ok'], [S.user + '@fylakas:~$ shutdown --now', 'cmd'], ['ΦΥΛΑΚΑΣ-01: ΤΕΡΜΑΤΙΣΜΟΣ … Ζζζ', 'big']], 400,
-    () => duelWon(stolen, 'Μπήκαμε με τον δικό μας λογαριασμό και τον κλείσαμε! Να γιατί άξιζε να πάρουμε πρόσβαση στον central.'));
+  D.ssh = true; D.wait = false; D.running = false; D.over = null; F.sshIn = 1; SFX.ok();
+  $('dMode').textContent = 'SSH: ' + S.user;
+  print('Συνδέθηκες στον ΦΥΛΑΚΑ-01 ως ' + S.user + ' (απλός χρήστης) · ΙΧΝΗΛΑΤΗΣΗ: ΣΤΑΜΑΤΗΣΕ', 'ok');
+  bitSay('Μέσα! Τώρα είμαστε χρήστες του συστήματος, όχι εισβολείς: δεν μας ψάχνει και δεν κλέβει. Για να τον κλείσουμε όμως θέλουμε δικαιώματα διαχειριστή, που δεν έχουμε.');
+  bitSay('Ως χρήστες μπορούμε να ρίξουμε το τείχος του: «' + C('rm bot/shield.sys', 'del bot\\shield.sys') + '». Και μετά τον «χακάρουμε» με το νανούρισμα: «' + C('./nani.sh', 'nani.bat') + '». Χωρίς βιασύνη!');
 }
 function duelWon(stolen, msg) {
   F.duel1 = 1; F.duelClean = !stolen.length;
@@ -1284,8 +1293,8 @@ const STEPS = [
       if (S.room !== 'C') return;
       say('bot', 'ΕΙΣΒΟΛΕΑΣ ΕΝΤΟΠΙΣΤΗΚΕ. ΕΝΑΡΞΗ ΙΧΝΗΛΑΤΗΣΗΣ.');
       say('bit', 'Ωχ, ένας φύλακας της Evil Corp! Θα ψάξει πού είμαστε και θα κλέψει τα αρχεία της Δανάης!');
-      if (F.account) say('bit', 'Περίμενε… Ο φύλακας είναι συνδεδεμένος με τον central, κι εμείς έχουμε λογαριασμό εκεί! Μπορούμε να μπούμε μέσα του με SSH.');
-      else if (F.centralNo) { say('bit', 'Αν είχαμε λογαριασμό στον central, θα μπαίναμε στον φύλακα με SSH και θα τον κλείναμε χωρίς μάχη…'); say('hero', 'Γιατί δεν το έκανα από πριν!'); }
+      if (F.account) say('bit', 'Περίμενε… Ο φύλακας είναι συνδεδεμένος με τον central, κι εμείς έχουμε λογαριασμό εκεί! Αν μπούμε με SSH, θα είμαστε χρήστες του συστήματος: δεν θα μας ψάχνει.');
+      else if (F.centralNo) { say('bit', 'Αν είχαμε λογαριασμό στον central, θα μπαίναμε στον φύλακα με SSH σαν χρήστες, και δεν θα μας κυνηγούσε…'); say('hero', 'Γιατί δεν το έκανα από πριν!'); }
       say('bit', 'Σου έφτιαξα κι ένα πρόγραμμα για να τον κοιμίσουμε. Στα γυαλιά, γρήγορα!', () => startDuel()); },
     hints: duelHints, done: () => F.duel1 },
   { goal: 'Σβήσε τα ίχνη μας από το access.log του server.', start() {
@@ -2373,10 +2382,12 @@ const game = window.game = (function () {
     ['στοιχεία: τετράδιο φύλακα, κιβώτιο Evil Corp', async () => { await goto(10, 2); await walk('U'); fire('Enter'); await dialog(); await goto(5, 7); await walk('U'); fire('Enter'); await dialog(); }, () => F.c_guard && F.c_ofisbox],
     ['cp κάρτα', async () => { fire('g'); await type(T('cp items/keycard.key net/door-b', 'copy items\\keycard.key net\\door-b')); }, () => F.doorB],
     ['αίθουσα server', async () => { fire('Escape'); await dialog(); await goto(19, 6); await idle(); await dialog(); }, () => S.room === 'C' && D && D.wait],
-    ['μονομαχία: Linux με SSH · Windows με νανούρισμα', async () => { fire('Enter');
-      if (S.os === 'nix') { await type('ssh nikos@fylakas'); await type('pass1'); await idle(); }
-      else { await type(T('mv data/* safe', 'move data\\* safe')); await type(T('rm bot/shield.sys', 'del bot\\shield.sys')); await type(T('./nani.sh', 'nani.bat')); } },
-      () => F.duel1 && F.duelClean && !D && (S.os === 'nix') === !!F.sshWin],
+    ['μονομαχία: Linux με SSH χωρίς χρονόμετρο · Windows κανονικά', async () => {
+      if (S.os === 'nix') { await type('ssh nikos@fylakas'); await type('pass1'); if (!(D.ssh && !D.running)) throw new Error('SSH: έπρεπε να σταματήσει το ίχνος');
+        await type('shutdown'); if (!/διαχειριστή/.test(tail(3))) throw new Error('shutdown: έπρεπε να αρνηθεί');
+        await type('rm bot/shield.sys'); await type('./nani.sh'); await idle(); }
+      else { fire('Enter'); await type(T('mv data/* safe', 'move data\\* safe')); await type(T('rm bot/shield.sys', 'del bot\\shield.sys')); await type(T('./nani.sh', 'nani.bat')); } },
+      () => F.duel1 && F.duelClean && !D && (S.os === 'nix') === !!F.sshIn],
     ['καθαρά logs', async () => { await type(T('cd net/server', 'cd net\\server')); await type(T('grep GLS-07 access.log', 'findstr GLS-07 access.log')); await type(T('nano access.log', 'notepad access.log')); deleteLines('GLS-07'); fire('ctrl+s'); fire('Escape'); await idle(); },
       () => F.logsClean && !F.logMistake],
     ['ψεύτικο ίχνος', () => type('echo GLS-07 vouno >> access.log'), () => F.fake],
@@ -2458,9 +2469,11 @@ const game = window.game = (function () {
     fire('Escape'); await dialog(); await goto(11, 4); await walk('L'); fire('e'); for (const d of '4321') fire(d); await sleep(40); await dialog();
     check(F.doorA, 'ο νέος κωδικός ανοίγει την πόρτα');
     // ξεχασμένος κωδικός στο SSH: 3 λάθη, ο Bit «χακάρει» τον δικό μας λογαριασμό (και τρώει χρόνο)
-    start({ os: 'nix' }); await solve(WALK.findIndex(w => w[0].startsWith('μονομαχία')), []); fire('Enter');
-    await type('ssh nikos@fylakas'); await type('lathos'); await type('lathos'); await type('lathos'); await idle();
-    check(F.duel1 && F.sshWin && BITLOG.some(t => /Βρήκα: χρήστης «nikos»/.test(t)), 'SSH: ξεχασμένος κωδικός → «χακάρει» τον δικό σου λογαριασμό');
+    start({ os: 'nix' }); await solve(WALK.findIndex(w => w[0].startsWith('μονομαχία')), []);
+    await type('ssh nikos@fylakas'); check(D.wait && !D.running, 'SSH πριν το Enter: δεν ξεκινά το χρονόμετρο');
+    await type('lathos'); await type('lathos'); await type('lathos'); await idle();
+    check(F.sshIn && D && D.ssh && !D.running && BITLOG.some(t => /Βρήκα: χρήστης «nikos»/.test(t)) && tail(40).includes('σε πρόσεξε'), 'SSH: 3 λάθη → σε προσέχει, ο Bit «χακάρει» τον δικό σου λογαριασμό (με χρόνο)');
+    await type('rm bot/shield.sys'); await type('./nani.sh'); await idle(); check(F.duel1 && !D, 'μετά το SSH: τείχος + νανούρισμα → ο φύλακας κοιμάται');
     // τα φυτά: η ζυγαριά θέλει το σπαθίφυλλο στο φως
     start({ os: 'nix' }); await solve(WALK.findIndex(w => w[0].startsWith('καναπές')), []);
     const P = k => roomState('A').crates.find(c => c[2] === k);
